@@ -1,0 +1,51 @@
+"""Pydantic request and response schemas matching the ScamRakshak frontend contract."""
+
+from app.schemas.requests import (
+    ALLOWED_IMAGE_TYPES,
+    MAX_IMAGE_BYTES,
+    MAX_MESSAGE_LENGTH,
+    MIN_MESSAGE_LENGTH,
+    ImageScanOptions,
+    LanguageCode,
+    MessageScanRequest,
+    MessageSource,
+    UrlScanRequest,
+)
+from app.schemas.responses import (
+    DetectedIndicator,
+    ErrorResponse,
+    HealthResponse,
+    HighlightedPhrase,
+    MessageScanResponse,
+    RiskLevel,
+    ScanExplanation,
+    ScreenshotScanResponse,
+    ThreatIntelEntry,
+    UrlIndicator,
+    UrlScanResponse,
+    UrlVerificationStatus,
+)
+
+__all__ = [
+    "ALLOWED_IMAGE_TYPES",
+    "MAX_IMAGE_BYTES",
+    "MAX_MESSAGE_LENGTH",
+    "MIN_MESSAGE_LENGTH",
+    "LanguageCode",
+    "MessageSource",
+    "MessageScanRequest",
+    "ImageScanOptions",
+    "UrlScanRequest",
+    "RiskLevel",
+    "UrlVerificationStatus",
+    "HealthResponse",
+    "ErrorResponse",
+    "HighlightedPhrase",
+    "DetectedIndicator",
+    "ScanExplanation",
+    "MessageScanResponse",
+    "ScreenshotScanResponse",
+    "UrlIndicator",
+    "ThreatIntelEntry",
+    "UrlScanResponse",
+]

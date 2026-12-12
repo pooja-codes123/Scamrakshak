@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: scamrakshak-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: APP_NAME
+        value: ScamRakshak
+      - key: APP_VERSION
+        value: "1.0.0"
+      - key: ENVIRONMENT
+        value: production
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: URLHAUS_ENABLED
+        value: "true"
+      - key: URLHAUS_AUTH_KEY
+        sync: false
+      - key: GOOGLE_SAFE_BROWSING_API_KEY
+        sync: false
+      - key: THREAT_INTEL_TIMEOUT_SECONDS
+        value: "6.0"

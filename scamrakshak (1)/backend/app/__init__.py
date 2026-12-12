@@ -1,0 +1,1 @@
+"""ScamRakshak Backend Application Package."""

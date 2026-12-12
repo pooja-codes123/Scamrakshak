@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+@theme {
+  --color-forest: #103B35;
+  --color-teal: #287C70;
+  --color-teal-link: #1D6A5E;
+  --color-paper: #F7F8F4;
+  --color-surface: #FFFFFF;
+  --color-ink: #172A27;
+  --color-muted: #4C615D;
+  --color-line: #D5DCD4;
+  --color-lime: #D7F36A;
+  --color-coral: #E45B52;
+  --color-coral-ink: #2A0A07;
+  --color-coral-text: #B3362E;
+  --color-amber: #E9A23B;
+  --color-amber-ink: #2A1B00;
+  --color-amber-text: #80530A;
+
+  --font-display: "Bricolage Grotesque", "Noto Sans Devanagari", "Noto Sans Gujarati", system-ui, sans-serif;
+  --font-sans: "Instrument Sans", "Noto Sans Devanagari", "Noto Sans Gujarati", system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    background-color: #F7F8F4;
+    color: #172A27;
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    background-color: #F7F8F4;
+    color: #172A27;
+    font-family: var(--font-sans);
+    font-size: 16.5px;
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body[data-lang="hi"] {
+    font-family: "Noto Sans Devanagari", "Instrument Sans", system-ui, sans-serif;
+    line-height: 1.85;
+  }
+
+  body[data-lang="gu"] {
+    font-family: "Noto Sans Gujarati", "Instrument Sans", system-ui, sans-serif;
+    line-height: 1.85;
+  }
+
+  h1, h2, h3, .font-display-tight {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+  }
+
+  body[data-lang="hi"] h1,
+  body[data-lang="hi"] h2,
+  body[data-lang="hi"] h3,
+  body[data-lang="gu"] h1,
+  body[data-lang="gu"] h2,
+  body[data-lang="gu"] h3 {
+    line-height: 1.28;
+    letter-spacing: -0.015em;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 3px solid #287C70;
+    outline-offset: 3px;
+  }
+}
+
+/* Signature single lime scan-sweep animation */
+@keyframes scanSweep {
+  0% {
+    top: 0%;
+  }
+  100% {
+    top: calc(100% - 3px);
+  }
+}
+
+.scan-sweep-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background-color: #D7F36A;
+  box-shadow: 0 0 0 6px rgba(215, 243, 106, 0.35);
+  animation: scanSweep 1.5s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-sweep-line {
+    animation: none;
+    top: 0;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}

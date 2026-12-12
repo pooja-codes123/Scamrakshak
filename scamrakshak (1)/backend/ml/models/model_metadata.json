@@ -1,0 +1,40 @@
+{
+  "model_name": "ScamRakshak TF-IDF (word+char) + LogisticRegression",
+  "trained_at_utc": "2026-12-12T15:14:25.055650+00:00",
+  "dataset": {
+    "name": "UCI SMS Spam Collection Dataset",
+    "source_url": "https://archive.ics.uci.edu/dataset/228/sms+spam+collection",
+    "doi": "10.24432/C5CC84",
+    "license": "CC BY 4.0",
+    "total_samples": 5574,
+    "train_samples": 4459,
+    "test_samples": 1115,
+    "languages_covered_in_dataset": [
+      "en"
+    ]
+  },
+  "limitations": "Trained on English SMS spam/ham messages (UCI SMS Spam Collection). Does not cover Hindi, Gujarati, or India-specific banking/UPI scams on its own; combined with deterministic multilingual rules in ScamRakshak.",
+  "evaluation_metrics_on_held_out_test_split": {
+    "accuracy": 0.9928,
+    "precision": 0.9862,
+    "recall": 0.9597,
+    "f1_score": 0.9728,
+    "roc_auc": 0.9954,
+    "confusion_matrix": {
+      "labels": [
+        "ham(0)",
+        "spam(1)"
+      ],
+      "matrix": [
+        [
+          964,
+          2
+        ],
+        [
+          6,
+          143
+        ]
+      ]
+    }
+  }
+}
