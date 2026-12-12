@@ -1,7 +1,7 @@
 # ScamRakshak — Frontend
 
 **Detect. Understand. Protect.**  
-Built for **Rack It Up 2026 — AI for Everyday India**.
+Built for **Rack It Up 2026 — AI  for Everyday India**.
 
 ## Tech Stack
 
