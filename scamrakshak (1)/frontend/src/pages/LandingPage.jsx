@@ -37,7 +37,6 @@ export default function LandingPage() {
       {/* Hero + Interactive Product Preview */}
       <section id="top" className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-14 lg:pt-14 lg:pb-24">
         <div className="grid lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)] gap-10 lg:gap-14 items-center">
-          {/* Left Editorial Headline */}
           <div>
             <p className="font-sans text-[12.5px] sm:text-[13px] font-bold uppercase tracking-widest text-teal-link mb-4">
               {l.eyebrow}
@@ -51,17 +50,17 @@ export default function LandingPage() {
 
             <div className="mt-7 sm:mt-8 flex flex-wrap gap-3 font-sans">
               <Link
-                to="/scan/message"
+                to="/dashboard"
                 className="inline-flex items-center justify-center min-h-[52px] px-6 sm:px-7 rounded bg-forest border-2 border-forest text-white font-semibold text-[16px] no-underline hover:opacity-95"
               >
                 {l.ctaPrimary}
               </Link>
-              <Link
-                to="/dashboard"
+              <a
+                href="#how-it-works"
                 className="inline-flex items-center justify-center min-h-[52px] px-6 sm:px-7 rounded bg-transparent border-2 border-ink text-ink font-semibold text-[16px] no-underline hover:bg-surface"
               >
                 {l.ctaSecondary}
-              </Link>
+              </a>
             </div>
 
             <p className="mt-4 font-sans text-[13.5px] text-muted max-w-[52ch]">
@@ -69,7 +68,6 @@ export default function LandingPage() {
             </p>
           </div>
 
-          {/* Right Offset Interactive Sample Preview */}
           <div className="relative min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3 font-sans">
               <button
@@ -154,7 +152,6 @@ export default function LandingPage() {
           </p>
 
           <div className="mt-10 grid gap-6">
-            {/* Message Scanner Showcase */}
             <Link
               to="/scan/message"
               className="block bg-surface text-ink rounded-md p-5 sm:p-8 no-underline group border border-transparent hover:border-lime transition"
@@ -178,7 +175,6 @@ export default function LandingPage() {
             </Link>
 
             <div className="grid md:grid-cols-2 gap-6">
-              {/* Screenshot Scanner Showcase */}
               <Link
                 to="/scan/screenshot"
                 className="block border border-[#EAF1EC]/25 rounded-md p-5 sm:p-8 no-underline text-[#EAF1EC] hover:border-lime transition group min-w-0"
@@ -202,7 +198,6 @@ export default function LandingPage() {
                 </div>
               </Link>
 
-              {/* Link Scanner Showcase */}
               <Link
                 to="/scan/url"
                 className="block border border-[#EAF1EC]/25 rounded-md p-5 sm:p-8 no-underline text-[#EAF1EC] hover:border-lime transition group min-w-0"

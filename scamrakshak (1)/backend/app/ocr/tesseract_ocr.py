@@ -6,11 +6,12 @@ from dataclasses import dataclass
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import tempfile
 from typing import Optional
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, ImageStat
 import pytesseract
 from pytesseract import TesseractError, TesseractNotFoundError
 
@@ -22,6 +23,9 @@ BACKEND_ROOT = Path(__file__).resolve().parent.parent.parent
 BUNDLED_TESSERACT_LINUX_X64 = BACKEND_ROOT / "bin" / "tesseract-linux-x86_64"
 BUNDLED_TESSDATA_DIR = BACKEND_ROOT / "tessdata"
 _TMP_BUNDLED_TESSERACT_NAME = "scamrakshak_tesseract_5_5_5"
+
+MIN_OCR_WIDTH = 900
+MAX_OCR_DIMENSION = 2000
 
 
 class OcrEngineError(Exception):
@@ -105,7 +109,7 @@ def _resolve_tesseract_cmd() -> Optional[str]:
     if settings.tesseract_cmd:
         cleaned = settings.tesseract_cmd.strip().strip('"').strip("'")
         if cleaned:
-            return cleaned
+            return shutil.which(cleaned) or cleaned
     which_path = shutil.which("tesseract")
     if which_path:
         return which_path
@@ -115,6 +119,7 @@ def _resolve_tesseract_cmd() -> Optional[str]:
         Path("/opt/homebrew/bin/tesseract"),
         Path("/app/.apt/usr/bin/tesseract"),
         Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe"),
+        Path(r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe"),
     )
     for candidate in common_paths:
         if candidate.is_file():
@@ -166,7 +171,9 @@ def check_ocr_availability() -> dict[str, object]:
         return {"available": False, "installed_languages": []}
 
 
-def _select_tesseract_languages(requested_language: str, installed_langs: list[str]) -> tuple[str, list[str]]:
+def _select_tesseract_languages(
+    requested_language: str, installed_langs: list[str]
+) -> tuple[str, list[str]]:
     installed_set = set(installed_langs)
     req = (requested_language or "auto").strip().lower()
     if req in LANG_CODE_MAP:
@@ -188,24 +195,68 @@ def _select_tesseract_languages(requested_language: str, installed_langs: list[s
 
 def _preprocess_for_ocr(image: Image.Image) -> Image.Image:
     gray = ImageOps.grayscale(image)
+
+    # Invert dark-mode screenshots so text becomes dark-on-light for Tesseract
+    mean_luma = ImageStat.Stat(gray).mean[0]
+    if mean_luma < 110:
+        gray = ImageOps.invert(gray)
+
     contrasted = ImageOps.autocontrast(gray, cutoff=1)
     width, height = contrasted.size
-    if width < 900:
-        scale = min(2, max(1, 900 // max(1, width)))
-        if scale > 1:
-            contrasted = contrasted.resize((width * scale, height * scale), Image.Resampling.BICUBIC)
-    return contrasted
+
+    # Downscale oversized Retina screenshots to prevent CPU timeouts;
+    # upscale smaller screenshots safely toward MIN_OCR_WIDTH.
+    longest_side = max(width, height)
+    if longest_side > MAX_OCR_DIMENSION:
+        ratio = MAX_OCR_DIMENSION / float(longest_side)
+        new_size = (
+            max(1, int(round(width * ratio))),
+            max(1, int(round(height * ratio))),
+        )
+        contrasted = contrasted.resize(new_size, Image.Resampling.LANCZOS)
+    elif width < MIN_OCR_WIDTH and longest_side < MAX_OCR_DIMENSION:
+        scale = min(
+            2.0,
+            MIN_OCR_WIDTH / float(max(1, width)),
+            MAX_OCR_DIMENSION / float(max(1, longest_side)),
+        )
+        if scale > 1.05:
+            new_size = (
+                max(1, int(round(width * scale))),
+                max(1, int(round(height * scale))),
+            )
+            contrasted = contrasted.resize(new_size, Image.Resampling.BICUBIC)
+
+    # Add quiet white border so edge characters are not clipped by Tesseract
+    return ImageOps.expand(contrasted, border=16, fill=255)
 
 
-def extract_text_from_image(validated_image: ValidatedImage, requested_language: str = "auto") -> OcrExtractionResult:
+def _clean_ocr_text(raw_text: str) -> str:
+    if not raw_text:
+        return ""
+    cleaned = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", raw_text)
+    cleaned = "\n".join(line.rstrip() for line in cleaned.splitlines())
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    return cleaned.strip()
+
+
+def extract_text_from_image(
+    validated_image: ValidatedImage, requested_language: str = "auto"
+) -> OcrExtractionResult:
     _configure_tesseract()
     tess_config = _build_tessdata_config()
     try:
         installed_langs = pytesseract.get_languages(config=tess_config)
     except TesseractNotFoundError as exc:
-        raise OcrUnavailableError("OCR engine (Tesseract) could not be launched on this server.", status_code=503) from exc
+        raise OcrUnavailableError(
+            "OCR engine (Tesseract) could not be launched on this server.",
+            status_code=503,
+        ) from exc
     except TesseractError as exc:
-        raise OcrUnavailableError("OCR engine failed while checking installed language data.", status_code=503) from exc
+        raise OcrUnavailableError(
+            "OCR engine failed while checking installed language data.",
+            status_code=503,
+        ) from exc
 
     lang_spec, langs_used = _select_tesseract_languages(requested_language, installed_langs)
     processed = _preprocess_for_ocr(validated_image.image)
@@ -225,19 +276,33 @@ def extract_text_from_image(validated_image: ValidatedImage, requested_language:
                         clean_img, lang=lang_spec, config=tess_config, timeout=15
                     )
                 else:
-                    raw_text = pytesseract.image_to_string(clean_img, lang=lang_spec, timeout=15)
+                    raw_text = pytesseract.image_to_string(
+                        clean_img, lang=lang_spec, timeout=15
+                    )
     except TesseractNotFoundError as exc:
-        raise OcrUnavailableError("OCR engine (Tesseract) is not available on this server.", status_code=503) from exc
-    except RuntimeError as exc:
-        raise OcrUnavailableError("OCR processing timed out while reading the screenshot.", status_code=504) from exc
+        raise OcrUnavailableError(
+            "OCR engine (Tesseract) is not available on this server.",
+            status_code=503,
+        ) from exc
     except TesseractError as exc:
-        raise OcrUnavailableError("OCR engine failed to process the uploaded image.", status_code=503) from exc
+        raise OcrUnavailableError(
+            "OCR engine failed to process the uploaded image.",
+            status_code=503,
+        ) from exc
+    except RuntimeError as exc:
+        raise OcrUnavailableError(
+            "OCR processing timed out while reading the screenshot.",
+            status_code=504,
+        ) from exc
 
-    cleaned_text = (raw_text or "").strip()
+    cleaned_text = _clean_ocr_text(raw_text or "")
     ocr_status = "completed" if cleaned_text else "no_text_detected"
     missing_optional = [code for code in ("hin", "guj") if code not in set(installed_langs)]
     if missing_optional:
-        limitations = f"OCR used installed language pack(s): {', '.join(langs_used)}. Optional pack(s) not installed on server: {', '.join(missing_optional)}."
+        limitations = (
+            f"OCR used installed language pack(s): {', '.join(langs_used)}. "
+            f"Optional pack(s) not installed on server: {', '.join(missing_optional)}."
+        )
     else:
         limitations = f"OCR used installed language pack(s): {', '.join(langs_used)}."
 

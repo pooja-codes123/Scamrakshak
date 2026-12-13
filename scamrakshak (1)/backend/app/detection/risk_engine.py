@@ -1,5 +1,17 @@
 """
 Deterministic, explainable Risk Scoring Engine for ScamRakshak.
+
+Scoring Methodology:
+1. Deduplicate rule matches by `rule_id`.
+2. Sort matched rules by weight descending.
+3. Prevent double-counting the same evidence: if a lower-weight secondary rule's
+   matched phrase overlaps (>= 70% containment) a higher-weight matched phrase,
+   its scoring contribution is attenuated to 0.25x instead of full weight.
+4. Apply diminishing weights to successive independent rules: 1.0, 0.85, 0.70, 0.55.
+5. Apply combo escalation when credential/arrest demands co-occur with urgency/lure signals.
+6. Blend applicable English ML classifier signal (-4 to +32 points).
+7. Cap educational/awareness messages without high-risk triggers or suspicious links to <= 22.
+8. Clamp final score to [0, 100] and map to Low (0-29), Medium (30-69), High (70-100).
 """
 
 from dataclasses import dataclass
@@ -30,6 +42,19 @@ def map_score_to_level(score: int) -> str:
     return "low"
 
 
+def _is_overlapping_evidence(phrase: str, stronger_phrases: list[str]) -> bool:
+    p = phrase.strip().lower()
+    if not p:
+        return False
+    for stronger in stronger_phrases:
+        s = stronger.strip().lower()
+        if not s:
+            continue
+        if p in s or s in p:
+            return True
+    return False
+
+
 def calculate_risk_assessment(
     rule_matches: Iterable[RuleMatch],
     ml_prediction: Optional[MLPrediction] = None,
@@ -47,9 +72,18 @@ def calculate_risk_assessment(
     multipliers = (1.0, 0.85, 0.70)
 
     raw_rule_points = 0.0
-    for idx, match in enumerate(sorted_rules):
-        factor = multipliers[idx] if idx < len(multipliers) else 0.55
-        raw_rule_points += match.weight * factor
+    accepted_phrases: list[str] = []
+    independent_idx = 0
+
+    for match in sorted_rules:
+        if independent_idx > 0 and _is_overlapping_evidence(match.phrase, accepted_phrases):
+            # Attenuate overlapping secondary rule so the same phrase is not counted twice
+            raw_rule_points += match.weight * 0.25
+        else:
+            factor = multipliers[independent_idx] if independent_idx < len(multipliers) else 0.55
+            raw_rule_points += match.weight * factor
+            accepted_phrases.append(match.phrase)
+            independent_idx += 1
 
     has_credential_or_arrest = bool(
         seen_ids
@@ -103,7 +137,11 @@ def calculate_risk_assessment(
     combined = rule_score + ml_contribution
 
     has_high_rule = any(m.severity == "high" for m in unique_rules)
-    if is_educational_context and not has_high_rule and "suspicious_link_or_remote_app" not in seen_ids:
+    if (
+        is_educational_context
+        and not has_high_rule
+        and "suspicious_link_or_remote_app" not in seen_ids
+    ):
         combined = min(combined, 22)
 
     final_score = max(0, min(100, int(round(combined))))

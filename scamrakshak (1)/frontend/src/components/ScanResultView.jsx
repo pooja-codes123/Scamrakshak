@@ -28,6 +28,36 @@ const BAND_STYLES = {
   },
 }
 
+function formatModelStatusLines(modelStatus, rText) {
+  if (!modelStatus) return []
+  if (typeof modelStatus === 'string') return [modelStatus]
+  if (typeof modelStatus !== 'object') return []
+
+  const lines = []
+  if (modelStatus.ml_status === 'available') {
+    lines.push(rText.mlActiveLabel)
+  } else if (modelStatus.ml_status === 'skipped_non_latin') {
+    lines.push(rText.mlSkippedLabel)
+  } else if (modelStatus.ml_status === 'skipped_hinglish_unvalidated') {
+    lines.push(rText.mlSkippedHinglishLabel)
+  } else if (modelStatus.ml_status) {
+    lines.push(rText.mlUnavailableLabel)
+  }
+
+  if (modelStatus.rule_engine === 'active') {
+    lines.push(rText.rulesActiveLabel)
+  }
+
+  if (modelStatus.ocr_engine === 'tesseract') {
+    const packs = Array.isArray(modelStatus.ocr_languages_used)
+      ? modelStatus.ocr_languages_used.join(', ')
+      : ''
+    lines.push(packs ? `${rText.ocrUsedPrefix} (${packs})` : rText.ocrUsedPrefix)
+  }
+
+  return lines
+}
+
 export default function ScanResultView({ result, onReset, scanAgainLabel }) {
   const { lang } = useLanguage()
   const t = UI_TEXT[lang]
@@ -50,6 +80,11 @@ export default function ScanResultView({ result, onReset, scanAgainLabel }) {
   ]
   const actions =
     result.safetyRecommendations.length > 0 ? result.safetyRecommendations : fallbackActions
+  const statusLines = formatModelStatusLines(result.modelStatus, rText)
+
+  const displayLanguage = result.language
+    ? rText.languageNames?.[String(result.language).toLowerCase()] || result.language
+    : null
 
   const renderActionsBlock = () => (
     <section className="mt-8">
@@ -74,6 +109,12 @@ export default function ScanResultView({ result, onReset, scanAgainLabel }) {
 
   return (
     <div className="mt-6 space-y-8">
+      <p role="status" aria-live="polite" className="sr-only">
+        {bandCopy.label}
+        {hasScore ? `: ${result.riskScore} / 100.` : '.'}{' '}
+        {result.summary || bandCopy.defaultSummary}
+      </p>
+
       {/* 1. Full-Bleed Band Header + Score Rail */}
       <section className={`rounded-md p-5 sm:p-10 ${style.bgClass}`}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -96,7 +137,6 @@ export default function ScanResultView({ result, onReset, scanAgainLabel }) {
           )}
         </div>
 
-        {/* Segmented Score Rail with clamped marker */}
         {hasScore && (
           <div className="mt-5" aria-label={`${bandCopy.label}: ${result.riskScore} / 100`}>
             <div className="relative h-3.5 rounded-full overflow-hidden flex border border-black/15 bg-white/30">
@@ -130,10 +170,8 @@ export default function ScanResultView({ result, onReset, scanAgainLabel }) {
         </h2>
       </div>
 
-      {/* For High Risk, safety actions appear BEFORE evidence */}
       {band === 'high' && renderActionsBlock()}
 
-      {/* Primary Action Buttons */}
       <div className="flex flex-wrap gap-3">
         {onReset && (
           <button
@@ -152,7 +190,6 @@ export default function ScanResultView({ result, onReset, scanAgainLabel }) {
         </Link>
       </div>
 
-      {/* 3. Annotated Message */}
       {result.submittedText && (
         <section>
           <h3 className="font-display font-bold text-[22px] mb-3">
@@ -168,7 +205,6 @@ export default function ScanResultView({ result, onReset, scanAgainLabel }) {
         </section>
       )}
 
-      {/* 4. Detected Indicators ("What we found") */}
       <section>
         <h3 className="font-display font-bold text-[22px] mb-2">
           {rText.whatFoundTitle}
@@ -181,7 +217,8 @@ export default function ScanResultView({ result, onReset, scanAgainLabel }) {
                 ? indicator.title || indicator.name || indicator.indicator || rText.defaultIndicatorTitle
                 : String(indicator)
               const desc = isObj ? indicator.description || indicator.reason || indicator.detail : null
-              const sev = isObj && indicator.severity ? String(indicator.severity) : null
+              const rawSev = isObj && indicator.severity ? String(indicator.severity).toLowerCase() : null
+              const sevLabel = rawSev ? rText.severityLabels?.[rawSev] || rawSev : null
               const matchPhrase = isObj ? indicator.phrase || indicator.match : null
 
               return (
@@ -219,9 +256,9 @@ export default function ScanResultView({ result, onReset, scanAgainLabel }) {
                       {desc && <p className="text-[14.5px] text-muted mt-0.5">{desc}</p>}
                     </div>
                   </div>
-                  {sev && (
-                    <span className="text-[13.5px] font-semibold text-muted capitalize shrink-0">
-                      {sev}
+                  {sevLabel && (
+                    <span className="text-[13.5px] font-semibold text-muted shrink-0">
+                      {sevLabel}
                     </span>
                   )}
                 </li>
@@ -235,11 +272,9 @@ export default function ScanResultView({ result, onReset, scanAgainLabel }) {
         )}
       </section>
 
-      {/* For Medium/Low/Unknown, actions appear after evidence */}
       {band !== 'high' && renderActionsBlock()}
 
-      {/* 5. Backend-Supplied Explanation & Model Details */}
-      {(result.explanation || result.modelStatus || result.language) && (
+      {(result.explanation || statusLines.length > 0 || displayLanguage) && (
         <section>
           <h3 className="font-display font-bold text-[22px] mb-3">
             {rText.howReachedTitle}
@@ -266,31 +301,35 @@ export default function ScanResultView({ result, onReset, scanAgainLabel }) {
                         {result.explanation.rule_explanation}
                       </p>
                     )}
-                    {result.explanation.summary && <p>{result.explanation.summary}</p>}
+                    {!result.explanation.ai_explanation &&
+                      !result.explanation.rule_explanation &&
+                      result.explanation.summary && <p>{result.explanation.summary}</p>}
                   </div>
                 )}
               </div>
             )}
 
-            {(result.modelStatus || result.language) && (
+            {(statusLines.length > 0 || displayLanguage) && (
               <div className="bg-surface border border-line rounded p-5">
                 <p className="text-[13px] font-bold uppercase tracking-wider text-muted">
                   {rText.metadataTitle}
                 </p>
-                <dl className="mt-2 space-y-2 text-[14.5px]">
-                  {result.language && (
+                <dl className="mt-2 space-y-2.5 text-[14.5px]">
+                  {displayLanguage && (
                     <div>
                       <dt className="text-muted">{rText.languageLabel}</dt>
-                      <dd className="font-semibold text-ink uppercase">{result.language}</dd>
+                      <dd className="font-semibold text-ink">{displayLanguage}</dd>
                     </div>
                   )}
-                  {result.modelStatus && (
+                  {statusLines.length > 0 && (
                     <div>
                       <dt className="text-muted">{rText.modelStatusLabel}</dt>
-                      <dd className="font-semibold text-ink break-words">
-                        {typeof result.modelStatus === 'string'
-                          ? result.modelStatus
-                          : JSON.stringify(result.modelStatus)}
+                      <dd className="mt-1 space-y-1 text-ink font-medium">
+                        {statusLines.map((line, i) => (
+                          <span key={i} className="block">
+                            {line}
+                          </span>
+                        ))}
                       </dd>
                     </div>
                   )}

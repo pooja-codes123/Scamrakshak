@@ -2,6 +2,7 @@
 Pydantic request schemas aligned with the ScamRakshak React frontend.
 """
 
+import ipaddress
 import re
 from typing import Literal
 from urllib.parse import urlparse
@@ -24,6 +25,27 @@ LanguageCode = Literal["auto", "en", "hi", "gu"]
 MessageSource = Literal["whatsapp", "sms", "email", "other", "screenshot"]
 
 _UNSAFE_SCHEME_PATTERN = re.compile(r"^(javascript|data|vbscript|file):", re.IGNORECASE)
+
+
+def _is_valid_host(hostname: str) -> bool:
+    if not hostname:
+        return False
+    if hostname == "localhost":
+        return True
+    if re.fullmatch(r"\d+", hostname) and int(hostname, 10) <= 0xFFFFFFFF:
+        return True
+    if re.fullmatch(r"0x[0-9a-f]+", hostname, re.IGNORECASE) and int(hostname, 16) <= 0xFFFFFFFF:
+        return True
+    try:
+        ipaddress.ip_address(hostname.strip("[]"))
+        return True
+    except ValueError:
+        pass
+
+    stripped = hostname.rstrip(".")
+    if not stripped or stripped.startswith(".") or ".." in stripped:
+        return False
+    return "." in stripped
 
 
 class MessageScanRequest(BaseModel):
@@ -95,14 +117,27 @@ class UrlScanRequest(BaseModel):
             raise ValueError("URL cannot be empty.")
         if len(cleaned) > MAX_URL_LENGTH:
             raise ValueError(f"URL cannot exceed {MAX_URL_LENGTH} characters.")
+        if any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in cleaned):
+            raise ValueError("URL cannot contain spaces or control characters.")
         if _UNSAFE_SCHEME_PATTERN.match(cleaned):
             raise ValueError(
                 "Unsafe URL scheme (javascript:, data:, vbscript:, file:) is not allowed."
             )
 
-        candidate = cleaned if re.match(r"^[a-z]+://", cleaned, re.IGNORECASE) else f"http://{cleaned}"
-        parsed = urlparse(candidate)
-        hostname = parsed.hostname or ""
-        if not hostname or ("." not in hostname and not re.match(r"^\d+\.\d+\.\d+\.\d+$", hostname)):
-            raise ValueError("Please provide a valid web address with a domain or IPv4 host.")
+        candidate = (
+            cleaned
+            if re.match(r"^[a-z]+://", cleaned, re.IGNORECASE)
+            else f"http://{cleaned}"
+        )
+        try:
+            parsed = urlparse(candidate)
+            hostname = parsed.hostname or ""
+            _ = parsed.port
+        except ValueError as exc:
+            raise ValueError("Please provide a valid web address.") from exc
+
+        if not _is_valid_host(hostname):
+            raise ValueError(
+                "Please provide a valid web address with a domain or IP host."
+            )
         return cleaned

@@ -1,8 +1,11 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useLanguage } from '../hooks/useLanguage'
+import { UI_TEXT } from '../data/translations'
 
 const HELP_COPY = {
   en: {
+    crumb: 'Emergency help',
     bigBtn: 'Larger text',
     h1: 'Think you’ve been scammed? Act now.',
     sub: 'Call the national cybercrime helpline and your bank straight away. The sooner you report, the better.',
@@ -43,6 +46,7 @@ const HELP_COPY = {
       'ScamRakshak provides official contacts and general guidance. It cannot block transactions, freeze accounts, or recover stolen money.',
   },
   hi: {
+    crumb: 'आपातकालीन मदद',
     bigBtn: 'बड़े अक्षर',
     h1: 'लगता है ठगी हुई है? अभी कदम उठाएं।',
     sub: 'तुरंत राष्ट्रीय साइबर अपराध हेल्पलाइन और अपने बैंक को फ़ोन करें। जितनी जल्दी रिपोर्ट करेंगे, उतना बेहतर।',
@@ -80,9 +84,10 @@ const HELP_COPY = {
     ],
     counter: '{n} में से {m} तैयार',
     disclaimer:
-      'ScamRakshak केवल आधिकारिक संपर्क और सामान्य मार्गदर्शन देता है। यह भुगतान रोक नहीं सकता और न ही चोरी हुए पैसे वापस दिला सकता है।',
+      'ScamRakshak केवल आधिकारिक संपर्क और सामान्य मार्गदर्शन देता है। यह भुगतान रोक नहीं सकता और न ही चोरी हुए पैसे वापस दिला सकता।',
   },
   gu: {
+    crumb: 'કટોકટી મદદ',
     bigBtn: 'મોટા અક્ષર',
     h1: 'લાગે છે કે છેતરપિંડી થઈ છે? હમણાં જ પગલાં લો.',
     sub: 'તરત જ રાષ્ટ્રીય સાયબર ક્રાઇમ હેલ્પલાઇન અને તમારી બેંકને ફોન કરો. જેટલી વહેલી જાણ કરશો, તેટલું સારું.',
@@ -126,6 +131,7 @@ const HELP_COPY = {
 
 export default function EmergencyHelpPage() {
   const { lang } = useLanguage()
+  const nav = UI_TEXT[lang].nav
   const t = HELP_COPY[lang]
   const [largerText, setLargerText] = useState(false)
   const [checked, setChecked] = useState([false, false, false, false])
@@ -141,21 +147,30 @@ export default function EmergencyHelpPage() {
 
   return (
     <div className={largerText ? 'text-[19px] sm:text-[20px]' : ''}>
-      <button
-        type="button"
-        aria-pressed={largerText}
-        onClick={() => setLargerText((v) => !v)}
-        className={`inline-flex items-center min-h-[44px] px-4 rounded border-2 font-semibold text-[15px] cursor-pointer ${
-          largerText
-            ? 'bg-forest border-forest text-white'
-            : 'bg-transparent border-ink text-ink hover:bg-surface'
-        }`}
-      >
-        {t.bigBtn}
-      </button>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <p className="text-[14.5px] text-muted">
+          <Link to="/dashboard" className="underline underline-offset-4 hover:text-ink">
+            {nav.dashboard}
+          </Link>{' '}
+          / {t.crumb}
+        </p>
+
+        <button
+          type="button"
+          aria-pressed={largerText}
+          onClick={() => setLargerText((v) => !v)}
+          className={`inline-flex items-center min-h-[44px] px-4 rounded border-2 font-semibold text-[15px] cursor-pointer ${
+            largerText
+              ? 'bg-forest border-forest text-white'
+              : 'bg-transparent border-ink text-ink hover:bg-surface'
+          }`}
+        >
+          {t.bigBtn}
+        </button>
+      </div>
 
       {/* Loud Coral 1930 Hero Banner */}
-      <section className="mt-4 bg-coral text-coral-ink rounded-md p-5 sm:p-10 lg:p-14 grid md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] gap-6 items-end">
+      <section className="bg-coral text-coral-ink rounded-md p-5 sm:p-10 lg:p-14 grid md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] gap-6 items-end">
         <div
           className="font-display font-medium text-[clamp(80px,18vw,220px)] leading-[0.82] tracking-[-0.07em]"
           aria-label="1930"

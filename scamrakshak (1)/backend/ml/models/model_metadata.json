@@ -1,25 +1,29 @@
 {
   "model_name": "ScamRakshak TF-IDF (word+char) + LogisticRegression",
-  "trained_at_utc": "2026-12-12T15:14:25.055650+00:00",
+  "scikit_learn_version": "1.9.1",
+  "selected_C": 1.0,
+  "trained_at_utc": "2026-12-13T09:01:43.942014+00:00",
   "dataset": {
-    "name": "UCI SMS Spam Collection Dataset",
+    "name": "UCI SMS Spam Collection Dataset (Deduplicated)",
     "source_url": "https://archive.ics.uci.edu/dataset/228/sms+spam+collection",
     "doi": "10.24432/C5CC84",
     "license": "CC BY 4.0",
-    "total_samples": 5574,
-    "train_samples": 4459,
-    "test_samples": 1115,
+    "unique_samples": 5159,
+    "duplicates_removed_before_split": 415,
+    "train_samples": 3611,
+    "validation_samples": 774,
+    "test_samples": 774,
     "languages_covered_in_dataset": [
       "en"
     ]
   },
-  "limitations": "Trained on English SMS spam/ham messages (UCI SMS Spam Collection). Does not cover Hindi, Gujarati, or India-specific banking/UPI scams on its own; combined with deterministic multilingual rules in ScamRakshak.",
-  "evaluation_metrics_on_held_out_test_split": {
-    "accuracy": 0.9928,
-    "precision": 0.9862,
-    "recall": 0.9597,
-    "f1_score": 0.9728,
-    "roc_auc": 0.9954,
+  "limitations": "ML classifier is trained on deduplicated English SMS spam/ham messages (UCI SMS Spam Collection). It is intentionally skipped for Hindi, Gujarati, and unvalidated Hinglish, and does not by itself represent Indian UPI/KYC/digital-arrest scams; ScamRakshak relies on deterministic multilingual fraud rules.",
+  "validation_metrics_at_selection": {
+    "accuracy": 0.9858,
+    "precision": 0.9388,
+    "recall": 0.9485,
+    "f1_score": 0.9436,
+    "roc_auc": 0.9976,
     "confusion_matrix": {
       "labels": [
         "ham(0)",
@@ -27,14 +31,71 @@
       ],
       "matrix": [
         [
-          964,
-          2
+          671,
+          6
         ],
         [
-          6,
-          143
+          5,
+          92
         ]
       ]
     }
+  },
+  "evaluation_metrics_on_held_out_test_split": {
+    "accuracy": 0.9935,
+    "precision": 0.9892,
+    "recall": 0.9583,
+    "f1_score": 0.9735,
+    "roc_auc": 0.9986,
+    "confusion_matrix": {
+      "labels": [
+        "ham(0)",
+        "spam(1)"
+      ],
+      "matrix": [
+        [
+          677,
+          1
+        ],
+        [
+          4,
+          92
+        ]
+      ]
+    }
+  },
+  "indian_scam_benchmark_evaluation": {
+    "available": true,
+    "dataset": "ml/data/indian_scam_benchmark.csv",
+    "benchmark_scope": "small_internal_demonstration_benchmark",
+    "total_samples": 28,
+    "overall_hybrid_accuracy": 1.0,
+    "by_language": {
+      "en": {
+        "total": 10,
+        "correct": 10,
+        "ml_used": 10,
+        "accuracy": 1.0
+      },
+      "hi": {
+        "total": 6,
+        "correct": 6,
+        "ml_used": 0,
+        "accuracy": 1.0
+      },
+      "gu": {
+        "total": 6,
+        "correct": 6,
+        "ml_used": 0,
+        "accuracy": 1.0
+      },
+      "hinglish": {
+        "total": 6,
+        "correct": 6,
+        "ml_used": 0,
+        "accuracy": 1.0
+      }
+    },
+    "note": "Small 28-sample internal demonstration benchmark (not proof of broad real-world accuracy). English uses ML + rules; Hindi, Gujarati, and Hinglish use rules only."
   }
 }

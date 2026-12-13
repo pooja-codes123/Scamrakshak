@@ -8,6 +8,7 @@ import { useLanguage } from '../hooks/useLanguage'
 import { UI_TEXT } from '../data/translations'
 import ScanErrorBox from '../components/ScanErrorBox'
 import ScanResultView from '../components/ScanResultView'
+import ServiceCapabilityNotice from '../components/ServiceCapabilityNotice'
 
 function formatBytes(bytes) {
   if (!bytes) return '0 KB'
@@ -21,6 +22,7 @@ export default function ScreenshotScannerPage() {
   const s = t.screenshotScanner
   const m = t.messageScanner
   const fileInputRef = useRef(null)
+  const ocrTextareaRef = useRef(null)
 
   const [file, setFile] = useState(null)
   const [previewUrl, setPreviewUrl] = useState(null)
@@ -102,6 +104,7 @@ export default function ScreenshotScannerPage() {
     const check = validateMessageInput(ocrText, lang)
     if (!check.valid) {
       setFileError(check.error)
+      ocrTextareaRef.current?.focus()
       return
     }
 
@@ -130,7 +133,7 @@ export default function ScreenshotScannerPage() {
     <div>
       <p className="text-[14.5px] text-muted">
         <Link to="/dashboard" className="underline underline-offset-4 hover:text-ink">
-          {t.nav.home}
+          {t.nav.dashboard}
         </Link>{' '}
         / {s.crumb}
       </p>
@@ -139,10 +142,10 @@ export default function ScreenshotScannerPage() {
         {s.title}
       </h1>
 
+      <ServiceCapabilityNotice scanner="screenshot" />
+
       <div className="grid lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)] gap-8 lg:gap-14 mt-7">
-        {/* Left Main Area */}
         <div className="min-w-0">
-          {/* 4-Step Progress Bar (responsive 2x2 on 320px, 4-col on sm+) */}
           <ol className="grid grid-cols-2 sm:grid-cols-4 gap-y-2 border-t-2 border-ink list-none p-0 text-[14px] sm:text-[14.5px] text-muted">
             {s.steps.map((label, idx) => (
               <li
@@ -157,7 +160,6 @@ export default function ScreenshotScannerPage() {
             ))}
           </ol>
 
-          {/* Dropzone when no file selected */}
           {!file && (
             <div
               onDragOver={(e) => {
@@ -219,7 +221,6 @@ export default function ScreenshotScannerPage() {
             </p>
           )}
 
-          {/* Image Preview + Controls */}
           {file && (
             <div className="mt-6 space-y-6">
               <div className="grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-5 items-start">
@@ -271,7 +272,6 @@ export default function ScreenshotScannerPage() {
                   </div>
                 </div>
 
-                {/* Upload Options & Backend OCR Text */}
                 <div className="space-y-4 min-w-0">
                   <div>
                     <label htmlFor="ocr-lang" className="block font-semibold text-[14.5px] mb-1.5">
@@ -313,11 +313,14 @@ export default function ScreenshotScannerPage() {
                       <div className="border-2 border-ink rounded bg-surface">
                         <textarea
                           id="ocr-extracted"
+                          ref={ocrTextareaRef}
                           value={ocrText}
                           onChange={(e) => {
                             setOcrText(e.target.value)
                             if (fileError) setFileError(null)
                           }}
+                          aria-invalid={Boolean(fileError)}
+                          aria-describedby={fileError ? 'shot-validation-error' : undefined}
                           placeholder={s.extractedPlaceholder}
                           className="block w-full min-h-[170px] p-3.5 bg-transparent text-ink text-[16px] leading-relaxed resize-y focus:outline-none"
                         />
@@ -328,7 +331,7 @@ export default function ScreenshotScannerPage() {
                       <button
                         type="button"
                         onClick={handleReanalyzeEditedText}
-                        disabled={reanalyzing || loading || !ocrText.trim()}
+                        disabled={reanalyzing || loading}
                         className="mt-3 min-h-[48px] px-5 rounded border-2 border-ink text-ink font-semibold cursor-pointer hover:bg-surface disabled:opacity-50"
                       >
                         {reanalyzing ? s.reanalyzing : s.reanalyze}
@@ -352,7 +355,6 @@ export default function ScreenshotScannerPage() {
           />
         </div>
 
-        {/* Right Info Rail */}
         <aside className="border-l-[3px] border-teal pl-5 self-start">
           <h2 className="font-display font-bold text-[20px] mb-2.5">{s.sideTitle}</h2>
           <ul className="pl-5 text-muted text-[15.5px] space-y-2 list-disc">

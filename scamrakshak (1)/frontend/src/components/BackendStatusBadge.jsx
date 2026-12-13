@@ -1,50 +1,25 @@
-import { useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
-import { checkBackendHealth } from '../api/healthApi'
+import { useBackendHealth } from '../hooks/useBackendHealth'
 import { useLanguage } from '../hooks/useLanguage'
 import { UI_TEXT } from '../data/translations'
 
 export default function BackendStatusBadge({ surface = 'light' }) {
   const { lang } = useLanguage()
   const t = UI_TEXT[lang].backend
-  const [status, setStatus] = useState('checking') // 'checking' | 'online' | 'offline'
-
-  useEffect(() => {
-    let active = true
-    checkBackendHealth()
-      .then(() => {
-        if (active) setStatus('online')
-      })
-      .catch(() => {
-        if (active) setStatus('offline')
-      })
-    return () => {
-      active = false
-    }
-  }, [])
-
-  const handleRetry = async () => {
-    setStatus('checking')
-    try {
-      await checkBackendHealth()
-      setStatus('online')
-    } catch {
-      setStatus('offline')
-    }
-  }
+  const { connectivity, retry } = useBackendHealth()
 
   const isForest = surface === 'forest'
   const dotColor =
-    status === 'online'
+    connectivity === 'online'
       ? 'bg-lime'
-      : status === 'offline'
+      : connectivity === 'offline'
         ? 'bg-coral'
         : 'bg-amber'
 
   const label =
-    status === 'online'
+    connectivity === 'online'
       ? t.online
-      : status === 'offline'
+      : connectivity === 'offline'
         ? t.offline
         : t.checking
 
@@ -62,10 +37,10 @@ export default function BackendStatusBadge({ surface = 'light' }) {
         <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${dotColor}`} aria-hidden="true" />
         <span className="truncate">{label}</span>
       </span>
-      {status === 'offline' && (
+      {connectivity === 'offline' && (
         <button
           type="button"
-          onClick={handleRetry}
+          onClick={retry}
           className={`inline-flex items-center gap-1 min-h-[32px] font-semibold underline underline-offset-2 shrink-0 cursor-pointer ${
             isForest ? 'text-lime' : 'text-teal-link'
           }`}

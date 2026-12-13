@@ -10,6 +10,15 @@ export default function ScanErrorBox({ error, onRetry }) {
 
   const isNetwork = error.code === 'NETWORK_ERROR' || error.code === 'TIMEOUT_ERROR'
 
+  let displayMessage = error.message || t.defaultMsg
+  if (error.code === 'NETWORK_ERROR') {
+    displayMessage = t.networkMsg
+  } else if (error.code === 'TIMEOUT_ERROR') {
+    displayMessage = t.timeoutMsg
+  } else if (error.code === 'INVALID_RESPONSE') {
+    displayMessage = t.invalidResponseMsg
+  }
+
   return (
     <div
       role="alert"
@@ -22,7 +31,7 @@ export default function ScanErrorBox({ error, onRetry }) {
             {isNetwork ? t.unavailableTitle : t.failedTitle}
           </h2>
           <p className="text-muted mt-1 text-[15.5px] break-words">
-            {error.message || t.defaultMsg}
+            {displayMessage}
           </p>
           {isNetwork && (
             <p className="text-[14px] text-muted mt-2">{t.noFakeNote}</p>

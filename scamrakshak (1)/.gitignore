@@ -1,0 +1,27 @@
+# Environment files with real secrets (keep placeholder templates)
+.env
+.env.*
+!.env.example
+
+# Python / Backend virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node / Frontend dependencies & generated build output
+node_modules/
+frontend/dist/
+dist/
+coverage/
+.vite/
+
+# Temporary OCR files, logs & OS metadata
+scamrakshak_ocr_*
+*.log
+.DS_Store
+Thumbs.db
