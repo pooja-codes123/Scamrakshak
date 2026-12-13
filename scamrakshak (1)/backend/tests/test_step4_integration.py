@@ -1,3 +1,4 @@
+
 """
 Step 4 End-to-End Integration, Contract, Security, and Deployment Readiness Tests.
 
@@ -121,7 +122,7 @@ def test_screenshot_scanner_accepts_png_jpeg_webp_and_matches_frontend_contract(
     monkeypatch.setattr(
         tesseract_ocr.pytesseract,
         "image_to_string",
-        lambda img, lang="eng", timeout=15: "Your SBI KYC expired. Share OTP immediately to avoid block.",
+        lambda img, lang="eng", config="", timeout=15: "Your SBI KYC expired. Share OTP immediately to avoid block.",
     )
 
     uploads = [
@@ -129,6 +130,7 @@ def test_screenshot_scanner_accepts_png_jpeg_webp_and_matches_frontend_contract(
         ("shot.jpg", _encode_image_bytes("JPEG"), "image/jpeg"),
         ("shot.webp", _encode_image_bytes("WEBP"), "image/webp"),
     ]
+
     for filename, payload, mime in uploads:
         res = client.post(
             "/api/v1/scan/image",
