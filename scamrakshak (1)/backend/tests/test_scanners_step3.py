@@ -207,6 +207,7 @@ def test_image_scanner_handles_empty_ocr_honestly_without_inventing_score(monkey
     assert body["risk_level"] is None
 
 
+
 def test_tesseract_cmd_resolves_standard_paths_without_path_env(monkeypatch) -> None:
     monkeypatch.setattr(tesseract_ocr.shutil, "which", lambda _name: None)
     monkeypatch.setattr(
@@ -214,12 +215,16 @@ def test_tesseract_cmd_resolves_standard_paths_without_path_env(monkeypatch) -> 
         "settings",
         type("FakeSettings", (), {"tesseract_cmd": ""})(),
     )
+
+    expected = str(tesseract_ocr.Path("/usr/bin/tesseract"))
     monkeypatch.setattr(
-        Path,
+        tesseract_ocr.Path,
         "is_file",
-        lambda self: str(self) == "/usr/bin/tesseract",
+        lambda self: str(self) == expected,
     )
-    assert tesseract_ocr._resolve_tesseract_cmd() == "/usr/bin/tesseract"
+
+    assert tesseract_ocr._resolve_tesseract_cmd() == expected
+
 
 
 def test_real_tesseract_ocr_end_to_end_when_installed() -> None:
