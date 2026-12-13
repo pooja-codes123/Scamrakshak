@@ -1,7 +1,7 @@
 import { apiRequest } from './client'
 
 /**
- * Checks whether the FastAPI backend is reachable.
+ * Checks whether the FastAPI backend is reachable and inspects module readiness.
  * Endpoint: GET /api/v1/health
  */
 export async function checkBackendHealth() {
@@ -11,8 +11,9 @@ export async function checkBackendHealth() {
   })
   return {
     online: true,
-    status: data?.status || 'ok',
+    status: data?.status || 'healthy',
     modelStatus: data?.model_status || null,
+    services: data?.services && typeof data.services === 'object' ? data.services : {},
     raw: data,
   }
 }

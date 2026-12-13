@@ -1,32 +1,27 @@
-
-# Python
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-env/
-ENV/
-
-# Environment variables and secrets
+# Environment files with real secrets (keep placeholder templates)
 .env
 .env.*
 !.env.example
 
-# Node.js
-node_modules/
-dist/
-build/
-.npm/
-
-# Python test/cache
+# Python / Backend virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
 .pytest_cache/
-.mypy_cache/
-.ruff_cache/
 .coverage
 htmlcov/
 
-# IDE and operating system
-.vscode/
-.idea/
+# Node / Frontend dependencies & generated build output
+node_modules/
+frontend/dist/
+dist/
+coverage/
+.vite/
+
+# Temporary OCR files, logs & OS metadata
+scamrakshak_ocr_*
+*.log
 .DS_Store
 Thumbs.db

@@ -10,6 +10,8 @@ import UrlScannerPage from './pages/UrlScannerPage'
 import AwarenessPage from './pages/AwarenessPage'
 import ScamDetailPage from './pages/ScamDetailPage'
 import EmergencyHelpPage from './pages/EmergencyHelpPage'
+import { useLanguage } from './hooks/useLanguage'
+import { UI_TEXT } from './data/translations'
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation()
@@ -36,6 +38,9 @@ function ScrollToTop() {
 }
 
 export default function App() {
+  const { lang } = useLanguage()
+  const skipLabel = UI_TEXT[lang]?.skipToContent || UI_TEXT.en.skipToContent
+
   return (
     <div className="min-h-screen bg-paper text-ink flex flex-col">
       <ScrollToTop />
@@ -43,7 +48,7 @@ export default function App() {
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:rounded focus:bg-forest focus:text-white focus:font-semibold"
       >
-        Skip to main content
+        {skipLabel}
       </a>
 
       <Navbar />

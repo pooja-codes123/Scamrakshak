@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle } from 'lucide-react'
 import { scanUrl } from '../api/urlApi'
@@ -7,6 +7,7 @@ import { useLanguage } from '../hooks/useLanguage'
 import { UI_TEXT } from '../data/translations'
 import ScanErrorBox from '../components/ScanErrorBox'
 import UrlResultView from '../components/UrlResultView'
+import ServiceCapabilityNotice from '../components/ServiceCapabilityNotice'
 
 const SAMPLE_URLS = [
   'http://sbi-kyc-update.in/verify',
@@ -19,6 +20,7 @@ export default function UrlScannerPage() {
   const { lang } = useLanguage()
   const t = UI_TEXT[lang]
   const u = t.urlScanner
+  const urlInputRef = useRef(null)
 
   const [urlInput, setUrlInput] = useState('')
   const [validationError, setValidationError] = useState(null)
@@ -31,12 +33,14 @@ export default function UrlScannerPage() {
     setValidationError(null)
     setApiError(null)
     setResult(null)
+    urlInputRef.current?.focus()
   }
 
   const runUrlCheck = async () => {
     const check = validateUrlInput(urlInput, lang)
     if (!check.valid) {
       setValidationError(check.error)
+      urlInputRef.current?.focus()
       return
     }
 
@@ -64,7 +68,7 @@ export default function UrlScannerPage() {
     <div>
       <p className="text-[14.5px] text-muted">
         <Link to="/dashboard" className="underline underline-offset-4 hover:text-ink">
-          {t.nav.home}
+          {t.nav.dashboard}
         </Link>{' '}
         / {u.crumb}
       </p>
@@ -73,9 +77,10 @@ export default function UrlScannerPage() {
         {u.title}
       </h1>
 
+      <ServiceCapabilityNotice scanner="url" />
+
       <div className="grid lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)] gap-8 lg:gap-14 mt-7">
         <div className="min-w-0">
-          {/* Warning Note */}
           <div
             role="note"
             className="flex items-start gap-3 bg-amber/20 border-l-4 border-amber px-4 py-3.5 font-semibold text-ink text-[15px] sm:text-[15.5px]"
@@ -84,8 +89,13 @@ export default function UrlScannerPage() {
             <span>{u.warning}</span>
           </div>
 
-          <form onSubmit={handleSubmit} className="mt-6 flex flex-wrap gap-3">
+          <form onSubmit={handleSubmit} noValidate className="mt-6 flex flex-wrap gap-3">
+            <label htmlFor="url-scanner-input" className="sr-only">
+              {u.ariaInput}
+            </label>
             <input
+              id="url-scanner-input"
+              ref={urlInputRef}
               type="text"
               inputMode="url"
               autoComplete="off"
@@ -95,7 +105,6 @@ export default function UrlScannerPage() {
                 setUrlInput(e.target.value)
                 if (validationError) setValidationError(null)
               }}
-              aria-label={u.ariaInput}
               aria-invalid={Boolean(validationError)}
               aria-describedby={validationError ? 'url-validation-error' : undefined}
               placeholder={u.placeholder}
@@ -106,7 +115,7 @@ export default function UrlScannerPage() {
 
             <button
               type="submit"
-              disabled={loading || urlInput.trim().length === 0}
+              disabled={loading}
               className="w-full sm:w-auto min-h-[56px] px-7 rounded bg-forest border-2 border-forest text-white font-semibold text-[16px] cursor-pointer hover:opacity-95 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? u.submitting : u.submit}
@@ -133,7 +142,6 @@ export default function UrlScannerPage() {
             </p>
           )}
 
-          {/* Sample links */}
           <div className="mt-5 flex flex-wrap items-center gap-2 text-[14.5px]">
             <span className="text-muted">{u.samplesLabel}</span>
             {SAMPLE_URLS.map((urlValue, idx) => (
@@ -153,7 +161,6 @@ export default function UrlScannerPage() {
             ))}
           </div>
 
-          {/* 4-State Verdict Legend */}
           <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[14px] text-muted">
             <span className="inline-flex items-center gap-2">
               <i className="w-3 h-3 rounded-xs bg-coral inline-block" aria-hidden="true" />
@@ -173,7 +180,6 @@ export default function UrlScannerPage() {
             </span>
           </div>
 
-          {/* Loading State */}
           {loading && (
             <div
               role="status"
@@ -185,14 +191,11 @@ export default function UrlScannerPage() {
             </div>
           )}
 
-          {/* Error State */}
           <ScanErrorBox error={apiError} onRetry={runUrlCheck} />
 
-          {/* Real Result State */}
           <UrlResultView result={result} onReset={handleClear} />
         </div>
 
-        {/* Right Info Rail */}
         <aside className="border-l-[3px] border-teal pl-5 self-start">
           <h2 className="font-display font-bold text-[20px] mb-2.5">{u.sideTitle}</h2>
           <ul className="pl-5 text-muted text-[15.5px] space-y-2 list-disc">

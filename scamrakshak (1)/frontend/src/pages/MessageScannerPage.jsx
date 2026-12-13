@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { scanMessage } from '../api/messageApi'
 import { MAX_MESSAGE_LENGTH, validateMessageInput } from '../utils/validators'
 import { useLanguage } from '../hooks/useLanguage'
 import { UI_TEXT } from '../data/translations'
 import ScanErrorBox from '../components/ScanErrorBox'
 import ScanResultView from '../components/ScanResultView'
+import ServiceCapabilityNotice from '../components/ServiceCapabilityNotice'
 
 const SAMPLE_TEXTS = [
   {
@@ -30,12 +31,9 @@ export default function MessageScannerPage() {
   const { lang } = useLanguage()
   const t = UI_TEXT[lang]
   const m = t.messageScanner
-  const location = useLocation()
   const textareaRef = useRef(null)
 
-  const [text, setText] = useState(() =>
-    typeof location.state?.prefillText === 'string' ? location.state.prefillText : ''
-  )
+  const [text, setText] = useState('')
   const [language, setLanguage] = useState('auto')
   const [source, setSource] = useState('whatsapp')
   const [validationError, setValidationError] = useState(null)
@@ -74,6 +72,7 @@ export default function MessageScannerPage() {
     const check = validateMessageInput(text, lang)
     if (!check.valid) {
       setValidationError(check.error)
+      textareaRef.current?.focus()
       return
     }
 
@@ -101,7 +100,7 @@ export default function MessageScannerPage() {
     <div>
       <p className="text-[14.5px] text-muted">
         <Link to="/dashboard" className="underline underline-offset-4 hover:text-ink">
-          {t.nav.home}
+          {t.nav.dashboard}
         </Link>{' '}
         / {m.crumb}
       </p>
@@ -110,10 +109,11 @@ export default function MessageScannerPage() {
         {m.title}
       </h1>
 
+      <ServiceCapabilityNotice scanner="message" />
+
       <div className="grid lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)] gap-8 lg:gap-14 mt-7">
-        {/* Left Main Scanner */}
         <div className="min-w-0">
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={handleSubmit} noValidate>
             <div
               className={`relative border-2 rounded bg-surface overflow-hidden transition ${
                 validationError
@@ -123,14 +123,17 @@ export default function MessageScannerPage() {
             >
               {loading && <span className="scan-sweep-line" aria-hidden="true" />}
 
+              <label htmlFor="msg-textarea" className="sr-only">
+                {m.title}
+              </label>
               <textarea
+                id="msg-textarea"
                 ref={textareaRef}
                 value={text}
                 onChange={(e) => {
                   setText(e.target.value)
                   if (validationError) setValidationError(null)
                 }}
-                aria-label={m.title}
                 aria-invalid={Boolean(validationError)}
                 aria-describedby={validationError ? 'msg-validation-error' : undefined}
                 placeholder={m.placeholder}
@@ -174,7 +177,6 @@ export default function MessageScannerPage() {
               </p>
             )}
 
-            {/* Options + Submit */}
             <div className="mt-5 flex flex-wrap items-end gap-4">
               <div className="min-w-[160px] flex-1 sm:flex-none">
                 <label htmlFor="msg-lang" className="block font-semibold text-[14.5px] mb-1.5">
@@ -212,7 +214,7 @@ export default function MessageScannerPage() {
 
               <button
                 type="submit"
-                disabled={loading || text.trim().length === 0}
+                disabled={loading}
                 className="w-full sm:w-auto min-h-[52px] px-7 rounded bg-forest border-2 border-forest text-white font-semibold text-[16px] cursor-pointer hover:opacity-95 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? m.submitting : m.submit}
@@ -220,7 +222,6 @@ export default function MessageScannerPage() {
             </div>
           </form>
 
-          {/* Insert sample wording into the input box */}
           <div className="mt-6 flex flex-wrap items-center gap-2 text-[14.5px]">
             <span className="text-muted">{m.samplesLabel}</span>
             {SAMPLE_TEXTS.map((sample, idx) => (
@@ -241,7 +242,6 @@ export default function MessageScannerPage() {
             ))}
           </div>
 
-          {/* Loading State */}
           {loading && (
             <div
               role="status"
@@ -253,10 +253,8 @@ export default function MessageScannerPage() {
             </div>
           )}
 
-          {/* Error State */}
           <ScanErrorBox error={apiError} onRetry={runAnalysis} />
 
-          {/* Real Result State */}
           <ScanResultView
             result={result}
             onReset={handleClear}
@@ -264,7 +262,6 @@ export default function MessageScannerPage() {
           />
         </div>
 
-        {/* Right Guidance Rail */}
         <aside className="border-l-[3px] border-teal pl-5 self-start space-y-7">
           <div>
             <h2 className="font-display font-bold text-[20px] mb-2.5">

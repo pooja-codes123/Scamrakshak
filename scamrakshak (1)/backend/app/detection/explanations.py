@@ -120,11 +120,12 @@ _SUMMARY_COPY: dict[str, dict[str, str]] = {
         "cls_low": "No strong scam indicators",
         "cat_clean": "No Scam Pattern Detected",
         "cat_educational": "Awareness / Safety Guidance",
-        "ml_skipped_non_latin": "Skipped for Devanagari/Gujarati script because the current ML model was trained on English SMS data; rules handled detection.",
+        "ml_skipped_non_latin": "ML classifier was skipped for Hindi/Gujarati script (model is English-only); multilingual fraud rules handled detection.",
+        "ml_skipped_hinglish": "English-only ML classifier was skipped for Romanized Hinglish text; Hinglish fraud rules handled detection.",
         "ml_unavailable": "ML text classifier was unavailable; assessment is based solely on deterministic fraud-detection rules.",
         "limitations": (
             "This score is an indicative risk assessment, not a guaranteed proof of fraud or safety. "
-            "Automated rules and English-trained ML can miss novel scams or produce false positives."
+            "ML classification applies only to English text; Hindi, Gujarati, and Hinglish rely on rule-based detection."
         ),
     },
     "hi": {
@@ -137,9 +138,10 @@ _SUMMARY_COPY: dict[str, dict[str, str]] = {
         "cls_low": "कोई बड़ा स्कैम संकेत नहीं",
         "cat_clean": "कोई स्पष्ट स्कैम पैटर्न नहीं",
         "cat_educational": "जागरूकता / सुरक्षा संदेश",
-        "ml_skipped_non_latin": "वर्तमान ML मॉडल केवल अंग्रेज़ी SMS डेटा पर प्रशिक्षित है, इसलिए देवनागरी/गुजराती के लिए नियम-आधारित इंजन का उपयोग किया गया है।",
+        "ml_skipped_non_latin": "वर्तमान ML मॉडल केवल अंग्रेज़ी डेटा पर प्रशिक्षित है, इसलिए देवनागरी/गुजराती के लिए केवल नियम-आधारित इंजन का उपयोग किया गया।",
+        "ml_skipped_hinglish": "रोमन हिंग्लिश संदेश के लिए अंग्रेज़ी ML मॉडल को छोड़ा गया; हिंग्लिश धोखाधड़ी नियमों ने जाँच की।",
         "ml_unavailable": "ML मॉडल उपलब्ध नहीं था; यह जांच केवल नियम-आधारित पहचान पर आधारित है।",
-        "limitations": "यह स्कोर केवल एक संकेतात्मक जोखिम आकलन है, धोखाधड़ी या सुरक्षा की पक्की गारंटी नहीं। हमेशा आधिकारिक ऐप या वेबसाइट से ही पुष्टि करें।",
+        "limitations": "यह स्कोर केवल एक संकेतात्मक जोखिम आकलन है, धोखाधड़ी या सुरक्षा की पक्की गारंटी नहीं। हिंदी, गुजराती और हिंग्लिश जांच नियम-आधारित इंजन पर निर्भर करती है।",
     },
     "gu": {
         "high": "ઉચ્ચ જોખમ: આ સંદેશમાં ઓનલાઇન છેતરપિંડીના ઘણા ગંભીર સંકેતો મળ્યા છે.",
@@ -151,9 +153,10 @@ _SUMMARY_COPY: dict[str, dict[str, str]] = {
         "cls_low": "કોઈ મોટા સ્કેમ સંકેતો નથી",
         "cat_clean": "કોઈ સ્પષ્ટ સ્કેમ પેટર્ન નથી",
         "cat_educational": "જાગૃતિ / સલામતી માર્ગદર્શન",
-        "ml_skipped_non_latin": "હાલનું ML મોડેલ માત્ર અંગ્રેજી SMS ડેટા પર આધારિત હોવાથી દેવનાગરી/ગુજરાતી માટે નિયમ-આધારિત એન્જિનનો ઉપયોગ થયો છે.",
+        "ml_skipped_non_latin": "હાલનું ML મોડેલ માત્ર અંગ્રેજી ડેટા પર આધારિત હોવાથી દેવનાગરી/ગુજરાતી માટે માત્ર નિયમ-આધારિત (Rule-Based) એન્જિન વપરાયું છે.",
+        "ml_skipped_hinglish": "રોમન હિંગ્લિશ માટે અંગ્રેજી ML મોડેલ છોડવામાં આવ્યું છે; હિંગ્લિશ છેતરપિંડી નિયમો દ્વારા તપાસ કરવામાં આવી છે.",
         "ml_unavailable": "ML મોડેલ ઉપલબ્ધ ન હોવાથી આ મૂલ્યાંકન માત્ર નિયમ-આધારિત તપાસ પર આધારિત છે.",
-        "limitations": "આ સ્કોર માત્ર સૂચક જોખમ મૂલ્યાંકન છે, છેતરપિંડી કે સલામતીની ખાતરીપૂર્વકની સાબિતી નથી. હંમેશા સત્તાવાર એપ અથવા વેબસાઇટ પરથી જ ચકાસણી કરો.",
+        "limitations": "આ સ્કોર માત્ર સૂચક જોખમ મૂલ્યાંકન છે, ખાતરીપૂર્વકની સાબિતી નથી. હિન્દી, ગુજરાતી અને હિંગ્લિશ તપાસ નિયમ-આધારિત એન્જિન પર આધારિત છે.",
     },
 }
 
@@ -268,17 +271,26 @@ def build_explanations(
     if ml_prediction is None or not ml_prediction.available:
         ai_explanation = copy["ml_unavailable"]
     elif not ml_prediction.applicable:
-        ai_explanation = copy["ml_skipped_non_latin"]
+        if ml_prediction.status == "skipped_hinglish_unvalidated":
+            ai_explanation = copy["ml_skipped_hinglish"]
+        else:
+            ai_explanation = copy["ml_skipped_non_latin"]
     else:
         prob_pct = round((ml_prediction.spam_probability or 0.0) * 100)
         if lang == "hi":
-            ai_explanation = f"अंग्रेज़ी TF-IDF + लॉजिस्टिक रिग्रेशन मॉडल ने इस संदेश में संदिग्ध टेक्स्ट पैटर्न की संभावना {prob_pct}% आंकी है।"
+            ai_explanation = (
+                f"अंग्रेज़ी TF-IDF + लॉजिस्टिक रिग्रेशन मॉडल आउटपुट: {prob_pct}% "
+                "(ऐतिहासिक अंग्रेज़ी SMS डेटा पर आधारित सांकेतिक पठन, गारंटी नहीं)।"
+            )
         elif lang == "gu":
-            ai_explanation = f"અંગ્રેજી TF-IDF + લોજિસ્ટિક રિગ્રેશન મોડેલે આ સંદેશમાં શંકાસ્પદ પેટર્નની શક્યતા {prob_pct}% આંકી છે."
+            ai_explanation = (
+                f"અંગ્રેજી TF-IDF + લોજિસ્ટિક રિગ્રેશન મોડેલ આઉટપુટ: {prob_pct}% "
+                "(અંગ્રેજી SMS ડેટા પર આધારિત સૂચક માપ, ખાતરી નથી)."
+            )
         else:
             ai_explanation = (
-                f"English TF-IDF + Logistic Regression classifier estimated a {prob_pct}% "
-                f"similarity to historical SMS spam/scam patterns."
+                f"English TF-IDF + Logistic Regression classifier output: {prob_pct}% "
+                "(indicative score from English SMS spam training data, not a fraud probability)."
             )
 
     if indicators:

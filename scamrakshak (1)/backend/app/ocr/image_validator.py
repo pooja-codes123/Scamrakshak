@@ -10,6 +10,7 @@ from pathlib import Path
 import struct
 import tempfile
 from typing import Iterator
+import warnings
 import zlib
 
 from PIL import Image, ImageOps, UnidentifiedImageError
@@ -37,7 +38,20 @@ class ValidatedImage:
     size_bytes: int
 
 
-def validate_image_bytes(raw_bytes: bytes, declared_content_type: str | None = None) -> ValidatedImage:
+def _to_rgb_white_bg(image: Image.Image) -> Image.Image:
+    """Composite alpha-transparent screenshots onto white so dark text remains readable."""
+    if image.mode in {"RGBA", "LA"} or (
+        image.mode == "P" and "transparency" in image.info
+    ):
+        rgba = image.convert("RGBA")
+        white_bg = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
+        return Image.alpha_composite(white_bg, rgba).convert("RGB")
+    return image.convert("RGB")
+
+
+def validate_image_bytes(
+    raw_bytes: bytes, declared_content_type: str | None = None
+) -> ValidatedImage:
     if not raw_bytes:
         raise ImageValidationError(
             "Uploaded image file is empty. Please select a valid PNG, JPG, or WebP screenshot.",
@@ -61,32 +75,84 @@ def validate_image_bytes(raw_bytes: bytes, declared_content_type: str | None = N
             )
 
     try:
-        with Image.open(io.BytesIO(raw_bytes)) as probe:
-            detected_format = (probe.format or "").upper()
-            if detected_format not in ALLOWED_PILLOW_FORMATS:
-                raise ImageValidationError(
-                    "Unsupported image content. Only real PNG, JPG, and WebP images are allowed.",
-                    status_code=415,
-                )
-            probe.verify()
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            with Image.open(io.BytesIO(raw_bytes)) as probe:
+                detected_format = (probe.format or "").upper()
+                if detected_format not in ALLOWED_PILLOW_FORMATS:
+                    raise ImageValidationError(
+                        "Unsupported image content. Only real PNG, JPG, and WebP images are allowed.",
+                        status_code=415,
+                    )
+                if probe.width < 1 or probe.height < 1:
+                    raise ImageValidationError(
+                        "The uploaded image has invalid dimensions.",
+                        status_code=400,
+                    )
+                if probe.width * probe.height > MAX_SAFE_IMAGE_PIXELS:
+                    raise ImageValidationError(
+                        "Uploaded image dimensions exceed the 25-megapixel safety limit.",
+                        status_code=400,
+                    )
+                probe.verify()
     except ImageValidationError:
         raise
+    except (Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
+        raise ImageValidationError(
+            "Uploaded image dimensions exceed the 25-megapixel safety limit.",
+            status_code=400,
+        ) from exc
     except UnidentifiedImageError as exc:
         raise ImageValidationError(
             "Unsupported or unrecognized file content. Please upload a real PNG, JPG, or WebP screenshot.",
             status_code=415,
         ) from exc
-    except (Image.DecompressionBombError, OSError, ValueError, SyntaxError, EOFError, zlib.error, struct.error) as exc:
-        raise ImageValidationError("The uploaded image appears corrupted or unreadable.", status_code=400) from exc
+    except (
+        OSError,
+        ValueError,
+        SyntaxError,
+        EOFError,
+        zlib.error,
+        struct.error,
+    ) as exc:
+        raise ImageValidationError(
+            "The uploaded image appears corrupted or unreadable.",
+            status_code=400,
+        ) from exc
 
     try:
-        with Image.open(io.BytesIO(raw_bytes)) as decoded:
-            decoded.load()
-            oriented = ImageOps.exif_transpose(decoded)
-            rgb_image = oriented.convert("RGB")
-            width, height = rgb_image.size
-    except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError, SyntaxError, EOFError, zlib.error, struct.error) as exc:
-        raise ImageValidationError("The uploaded image could not be decoded safely.", status_code=400) from exc
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            with Image.open(io.BytesIO(raw_bytes)) as decoded:
+                decoded.load()
+                oriented = ImageOps.exif_transpose(decoded)
+                rgb_image = _to_rgb_white_bg(oriented)
+                width, height = rgb_image.size
+                if width < 1 or height < 1 or width * height > MAX_SAFE_IMAGE_PIXELS:
+                    raise ImageValidationError(
+                        "Uploaded image dimensions exceed the 25-megapixel safety limit.",
+                        status_code=400,
+                    )
+    except ImageValidationError:
+        raise
+    except (Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
+        raise ImageValidationError(
+            "Uploaded image dimensions exceed the 25-megapixel safety limit.",
+            status_code=400,
+        ) from exc
+    except (
+        UnidentifiedImageError,
+        OSError,
+        ValueError,
+        SyntaxError,
+        EOFError,
+        zlib.error,
+        struct.error,
+    ) as exc:
+        raise ImageValidationError(
+            "The uploaded image could not be decoded safely.",
+            status_code=400,
+        ) from exc
 
     return ValidatedImage(
         image=rgb_image,
@@ -101,7 +167,9 @@ def validate_image_bytes(raw_bytes: bytes, declared_content_type: str | None = N
 def temporary_safe_image_file(validated: ValidatedImage) -> Iterator[Path]:
     tmp_path: Path | None = None
     try:
-        with tempfile.NamedTemporaryFile(prefix="scamrakshak_ocr_", suffix=".png", delete=False) as tmp:
+        with tempfile.NamedTemporaryFile(
+            prefix="scamrakshak_ocr_", suffix=".png", delete=False
+        ) as tmp:
             tmp_path = Path(tmp.name)
         validated.image.save(tmp_path, format="PNG")
         yield tmp_path

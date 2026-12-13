@@ -36,6 +36,10 @@ export default function UrlResultView({ result, onReset }) {
         <div className="mt-5 font-sans font-semibold text-[clamp(15px,2.2vw,22px)] break-all bg-black/10 px-4 py-3 rounded">
           {result.normalizedUrl || result.submittedUrl}
         </div>
+
+        <p className="mt-3 text-[13.5px] font-semibold opacity-90">
+          {uText.destinationSafeNote}
+        </p>
       </section>
 
       {/* URL Indicators */}
@@ -80,7 +84,7 @@ export default function UrlResultView({ result, onReset }) {
                   className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-3 border-b border-line text-[15.5px]"
                 >
                   <span>{name}</span>
-                  <strong>{String(status)}</strong>
+                  <strong className="text-right break-words">{String(status)}</strong>
                 </li>
               )
             })}
@@ -88,17 +92,33 @@ export default function UrlResultView({ result, onReset }) {
         </section>
       )}
 
-      {/* Backend Explanation */}
+      {/* Backend Explanation (renders static inspection + threat intel details transparently) */}
       {result.explanation && (
         <section className="bg-surface border border-line rounded p-5">
-          <h3 className="font-display font-bold text-[18px] mb-1.5">
+          <h3 className="font-display font-bold text-[18px] mb-2">
             {uText.explanationTitle}
           </h3>
-          <p className="text-[15.5px] text-ink">
-            {typeof result.explanation === 'string'
-              ? result.explanation
-              : result.explanation.summary || JSON.stringify(result.explanation)}
-          </p>
+          {typeof result.explanation === 'string' ? (
+            <p className="text-[15.5px] text-ink">{result.explanation}</p>
+          ) : (
+            <div className="space-y-2 text-[15.5px] text-ink">
+              {result.explanation.rule_explanation && (
+                <p>
+                  <strong>{uText.staticLabel} </strong>
+                  {result.explanation.rule_explanation}
+                </p>
+              )}
+              {result.explanation.ai_explanation && (
+                <p>
+                  <strong>{uText.threatIntelLabel} </strong>
+                  {result.explanation.ai_explanation}
+                </p>
+              )}
+              {!result.explanation.rule_explanation &&
+                !result.explanation.ai_explanation &&
+                result.explanation.summary && <p>{result.explanation.summary}</p>}
+            </div>
+          )}
         </section>
       )}
 

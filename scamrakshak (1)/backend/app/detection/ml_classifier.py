@@ -100,6 +100,13 @@ class ScamMLClassifier:
                 status="skipped_non_latin",
                 note="ML model was trained on English SMS data and is skipped for Devanagari/Gujarati scripts.",
             )
+        if detected_language == "hinglish":
+            return MLPrediction(
+                available=True,
+                applicable=False,
+                status="skipped_hinglish_unvalidated",
+                note="English-trained ML classifier is skipped for Romanized Hinglish because it is not validated on Hinglish; Hinglish fraud rules handle detection.",
+            )
         try:
             probs = self._pipeline.predict_proba([text.strip()])[0]
             spam_prob = float(probs[1])

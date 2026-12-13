@@ -1,13 +1,16 @@
 export const UI_TEXT = {
   en: {
     brandSub: 'Detect. Understand. Protect.',
+    skipToContent: 'Skip to main content',
     nav: {
+      primaryAria: 'Primary navigation',
+      mobileAria: 'Mobile navigation',
       home: 'Home',
       scan: 'Scan',
       awarenessNav: 'Awareness',
       emergencyNav: 'Emergency',
-      scanCta: 'Scan message',
-      dashboard: 'Dashboard',
+      scanCta: 'Start a scan',
+      dashboard: 'Scanner Dashboard',
       message: 'Message',
       screenshot: 'Screenshot',
       url: 'Link',
@@ -15,7 +18,7 @@ export const UI_TEXT = {
       howItWorks: 'How It Works',
       awareness: 'Scam Awareness',
       emergency: 'Emergency Help',
-      getProtected: 'Get Protected',
+      getProtected: 'Start a scan',
       help: 'Helpline 1930',
       menuOpen: 'Open navigation menu',
       menuClose: 'Close navigation menu',
@@ -37,24 +40,54 @@ export const UI_TEXT = {
       offline: 'Analysis service offline',
       retry: 'Retry',
     },
+    serviceNotices: {
+      offlineMessage:
+        'Backend service is currently offline. Message scanning requires the backend server to be reachable.',
+      mlNotLoaded:
+        'English ML model is not loaded on this server; message analysis is running in deterministic rules-only mode.',
+      offlineScreenshot:
+        'Backend service is currently offline. Screenshot OCR cannot run until the backend is reachable.',
+      ocrUnavailable:
+        'Screenshot OCR is unavailable on this server (Tesseract not installed). You can still paste message text in the Message Scanner.',
+      ocrPartial:
+        'Screenshot OCR is ready with partial language packs ({packs}). Unsupported regional scripts may need manual review.',
+      ocrReady:
+        'Screenshot OCR is operational ({packs}). Review extracted text before re-analyzing if needed.',
+      offlineUrl:
+        'Backend service is currently offline. Link inspection cannot run until the backend is reachable.',
+      urlThreatIntelConfigured:
+        'Static URL inspection is active; configured external threat-intelligence lookups will be queried per scan without opening the link.',
+      urlThreatIntelDisabled:
+        'External threat-intelligence feeds are disabled on this server; links are checked with static heuristics only and unverified links will report “Unable to verify”.',
+    },
     errorBox: {
       unavailableTitle: 'Analysis service unavailable',
       failedTitle: 'Could not complete scan',
       defaultMsg: 'An unexpected error occurred while contacting the analysis service.',
+      networkMsg:
+        'Unable to reach the ScamRakshak analysis service. Make sure the backend server is running and try again.',
+      timeoutMsg: 'The analysis request timed out. Please try again.',
+      invalidResponseMsg: 'The server returned an unexpected or unreadable response.',
       noFakeNote:
         'ScamRakshak does not generate simulated scores when the backend is offline. Please verify your backend server is running and try again.',
       retry: 'Try again',
     },
     dashboard: {
       subtitle: 'What would you like to check?',
-      quickHeading: 'Paste a message',
-      quickPlaceholder: 'Paste an SMS, WhatsApp message or email here',
-      quickButton: 'Continue to message scanner',
-      quickNote: 'Not stored on our servers by default.',
-      screenshotTitle: 'Check a screenshot',
-      screenshotDesc: 'Upload an image. Backend OCR reads the text so you can review and analyze it.',
-      urlTitle: 'Check a link',
-      urlDesc: 'Inspect a website address without opening it.',
+      intro:
+        'Choose one of the three scanners below. Submitted messages, screenshots, and links are not stored on our servers by default.',
+      msgTitle: 'Message Scanner',
+      msgDesc:
+        'Paste an SMS, WhatsApp message, or email to check for OTP/KYC traps, urgency threats, and scam wording.',
+      msgAction: 'Scan a message',
+      screenshotTitle: 'Screenshot Scanner',
+      screenshotDesc:
+        'Upload a PNG, JPG, or WebP screenshot. Backend OCR reads the text so you can review and analyze it.',
+      screenshotAction: 'Check a screenshot',
+      urlTitle: 'URL Scanner',
+      urlDesc:
+        'Inspect a suspicious website link statically for phishing traits and threat-list matches without opening it.',
+      urlAction: 'Check a URL',
       recentHeading: 'Recent scans',
       recentEmptyTitle: 'No scans in this session yet',
       recentEmptyDesc:
@@ -64,13 +97,15 @@ export const UI_TEXT = {
       worth1Desc: 'Never disclose your OTP to anyone, including someone claiming to be bank staff.',
       worth2Title: 'The “digital arrest” call',
       worth2Desc: 'No agency arrests or interrogates anyone over a video call.',
+      sosTitle: 'Already shared an OTP or lost money?',
+      sosAction: 'Open Emergency Help · 1930',
     },
     landing: {
       eyebrow: 'ScamRakshak · Detect. Understand. Protect.',
       heroTitle: 'Feels wrong? Check it before you tap.',
       heroSub:
         'Paste a message, upload a screenshot or check a link. ScamRakshak shows what looks suspicious and explains why, in your language.',
-      ctaPrimary: 'Scan a message',
+      ctaPrimary: 'Start a scan',
       ctaSecondary: 'Explore protection',
       heroNote:
         'Free to use. Submitted messages are not stored by default. The score is an indicative reading, not a guarantee.',
@@ -125,29 +160,29 @@ export const UI_TEXT = {
         'Unable to verify or suspicious indicators shown clearly. Do not open unverified links.',
       aiHeading: 'The AI points. The rules explain.',
       aiSub:
-        'A learning model notices when wording resembles a scam, even when scammers change it. Fixed rules catch explicit warning signs. You see both, so nothing is a black box.',
+        'A lightweight English SMS classifier works alongside deterministic multilingual fraud rules. You see which layer ran and what matched—nothing is a black box.',
       aiSteps: [
         [
           '1',
-          'AI text classifier',
-          'Reads the message for patterns learned from labelled scam examples in English, Hindi, and Gujarati.',
+          'English ML text classifier',
+          'Evaluates English text using TF-IDF + Logistic Regression trained on English SMS spam data. Intentionally skipped for Hindi, Gujarati, and unvalidated Hinglish.',
         ],
         [
           '2',
-          'Fraud rule engine',
-          'Checks for OTP and PIN requests, account suspension threats, payment instructions, fake prizes, and impersonation.',
+          'Multilingual fraud rule engine',
+          'Inspects English, Hindi, Gujarati, and Hinglish messages for OTP/PIN requests, UPI traps, account-suspension threats, digital arrest claims, and suspicious links.',
         ],
         [
           '3',
           'Risk engine',
-          'Combines both layers into an indicative reading from 0 to 100: Low (0–29), Medium (30–69), High (70–100).',
+          'Combines available signals into an indicative reading from 0 to 100: Low (0–29), Medium (30–69), High (70–100).',
         ],
       ],
       scamsHeading: 'Scams we see in India every day.',
       scamsAllLink: 'Open full Scam Awareness Centre',
       multiHeading: 'Warnings you can actually read.',
       multiCopy:
-        'Interface controls, scam awareness, and safety guidance support English, Hindi, and Gujarati. Mixed Hindi-English messages work where supported by the backend model.',
+        'Interface controls, scam education, and rule-based explanations support English, Hindi, and Gujarati. Tesseract OCR supports English, Hindi, and Gujarati where language packs are installed; ML classification applies to English text only.',
       privacyHeading: 'Your messages stay yours.',
       privacySub: 'Scam messages often contain private details. We designed around that.',
       privacyItems: [
@@ -199,7 +234,7 @@ export const UI_TEXT = {
       sampleLabels: ['Bank KYC sample', 'Job offer sample', 'UPI request sample', 'हिन्दी sample'],
       loadingTitle: 'Analyzing message via ScamRakshak backend…',
       loadingDesc:
-        'Running language preprocessing, AI text classification, fraud rule checks, and risk assessment.',
+        'Running language detection, multilingual fraud rules, English ML classification (when applicable), and risk scoring.',
       sideBeforeTitle: 'Before you scan',
       sideBefore: [
         'Do not click any link inside the message.',
@@ -236,7 +271,7 @@ export const UI_TEXT = {
       sideTitle: 'Good to know',
       sideItems: [
         'Images are sent only to extract text and run scam analysis; they are not stored by default.',
-        'OCR accuracy for Hindi and Gujarati depends on installed Tesseract language models and screenshot clarity.',
+        'OCR accuracy for Hindi and Gujarati depends on installed Tesseract language packs and screenshot clarity.',
         'If OCR misses a character, you can edit the extracted text and run the text check again.',
       ],
       scanAgain: 'Scan another screenshot',
@@ -310,12 +345,30 @@ export const UI_TEXT = {
       noIndicators: 'No individual fraud indicators were listed by the backend for this message.',
       howReachedTitle: 'How we reached this reading',
       explanationTitle: 'Analysis explanation',
-      aiClassifier: 'AI classifier:',
+      aiClassifier: 'ML classifier:',
       ruleEngine: 'Rule-based engine:',
-      metadataTitle: 'System metadata',
-      languageLabel: 'Language',
-      modelStatusLabel: 'Model status',
+      metadataTitle: 'Detection transparency',
+      languageLabel: 'Response language',
+      modelStatusLabel: 'Active layers',
+      mlActiveLabel: 'ML classifier: Active (English SMS model)',
+      mlSkippedLabel: 'ML classifier: Skipped for Hindi/Gujarati (rules active)',
+      mlSkippedHinglishLabel: 'ML classifier: Skipped for Hinglish (rules active)',
+      mlUnavailableLabel: 'ML classifier: Unavailable (rules only)',
+      rulesActiveLabel: 'Fraud rule engine: Active',
+      ocrUsedPrefix: 'OCR: Tesseract',
       defaultIndicatorTitle: 'Indicator',
+      severityLabels: {
+        critical: 'Critical',
+        high: 'High',
+        medium: 'Medium',
+        low: 'Low',
+      },
+      languageNames: {
+        en: 'English',
+        hi: 'Hindi (हिन्दी)',
+        gu: 'Gujarati (ગુજરાતી)',
+        hinglish: 'Hinglish',
+      },
     },
     urlResults: {
       verdicts: {
@@ -339,6 +392,9 @@ export const UI_TEXT = {
       indicatorsTitle: 'URL inspection findings',
       providersTitle: 'Threat-intelligence checks',
       explanationTitle: 'Verification explanation',
+      staticLabel: 'Static inspection:',
+      threatIntelLabel: 'Threat intelligence:',
+      destinationSafeNote: 'Page opened: No (inspected statically without visiting the site)',
       safetyTitle: 'Recommended safety actions',
       checkAnother: 'Check another link',
       emergencyHelp: 'Emergency help · 1930',
@@ -364,13 +420,16 @@ export const UI_TEXT = {
 
   hi: {
     brandSub: 'पहचानें। समझें। सुरक्षित रहें।',
+    skipToContent: 'मुख्य सामग्री पर जाएं',
     nav: {
+      primaryAria: 'मुख्य नेविगेशन',
+      mobileAria: 'मोबाइल नेविगेशन',
       home: 'होम',
       scan: 'जाँचें',
       awarenessNav: 'जागरूकता',
       emergencyNav: 'आपातकाल',
-      scanCta: 'संदेश जाँचें',
-      dashboard: 'डैशबोर्ड',
+      scanCta: 'जाँच शुरू करें',
+      dashboard: 'स्कैनर डैशबोर्ड',
       message: 'संदेश',
       screenshot: 'स्क्रीनशॉट',
       url: 'लिंक',
@@ -378,7 +437,7 @@ export const UI_TEXT = {
       howItWorks: 'यह कैसे काम करता है',
       awareness: 'ठगी जागरूकता',
       emergency: 'आपातकालीन मदद',
-      getProtected: 'संदेश जाँचें',
+      getProtected: 'जाँच शुरू करें',
       help: 'हेल्पलाइन 1930',
       menuOpen: 'नेविगेशन मेनू खोलें',
       menuClose: 'नेविगेशन मेनू बंद करें',
@@ -400,24 +459,54 @@ export const UI_TEXT = {
       offline: 'विश्लेषण सेवा उपलब्ध नहीं है',
       retry: 'फिर से जाँचें',
     },
+    serviceNotices: {
+      offlineMessage:
+        'बैकएंड सेवा अभी ऑफ़लाइन है। संदेश जाँचने के लिए बैकएंड सर्वर चालू होना आवश्यक है।',
+      mlNotLoaded:
+        'इस सर्वर पर अंग्रेज़ी ML मॉडल लोड नहीं है; संदेश विश्लेषण केवल नियम-आधारित इंजन पर चल रहा है।',
+      offlineScreenshot:
+        'बैकएंड सेवा अभी ऑफ़लाइन है। सर्वर जुड़ने तक स्क्रीनशॉट OCR नहीं चल सकता।',
+      ocrUnavailable:
+        'इस सर्वर पर स्क्रीनशॉट OCR उपलब्ध नहीं है (Tesseract अनुपलब्ध)। आप अभी भी संदेश स्कैनर में टेक्स्ट पेस्ट कर सकते हैं।',
+      ocrPartial:
+        'स्क्रीनशॉट OCR आंशिक भाषा पैक ({packs}) के साथ तैयार है। कुछ क्षेत्रीय लिपियों में मैन्युअल समीक्षा आवश्यक हो सकती है।',
+      ocrReady:
+        'स्क्रीनशॉट OCR सक्रिय है ({packs})। ज़रूरत हो तो निकाले गए टेक्स्ट को सुधारकर फिर जाँचें।',
+      offlineUrl:
+        'बैकएंड सेवा अभी ऑफ़लाइन है। सर्वर जुड़ने तक लिंक जाँच नहीं चल सकती।',
+      urlThreatIntelConfigured:
+        'स्थैतिक URL जाँच सक्रिय है; लिंक खोले बिना प्रत्येक स्कैन पर कॉन्फ़िगर की गई थ्रेट-इंटेलिजेंस सूचियाँ जाँची जाएंगी।',
+      urlThreatIntelDisabled:
+        'इस सर्वर पर बाहरी थ्रेट-इंटेलिजेंस फ़ीड बंद हैं; लिंक केवल स्थैतिक नियमों से जाँचे जाएंगे और असत्यापित लिंक “सत्यापित करने में असमर्थ” दिखाएंगे।',
+    },
     errorBox: {
       unavailableTitle: 'विश्लेषण सेवा उपलब्ध नहीं है',
       failedTitle: 'स्कैन पूरा नहीं हो सका',
       defaultMsg: 'विश्लेषण सेवा से संपर्क करते समय एक अनपेक्षित त्रुटि हुई।',
+      networkMsg:
+        'ScamRakshak विश्लेषण सेवा से संपर्क नहीं हो पा रहा है। कृपया सुनिश्चित करें कि बैकएंड सर्वर चल रहा है और फिर प्रयास करें।',
+      timeoutMsg: 'विश्लेषण अनुरोध का समय समाप्त हो गया। कृपया पुनः प्रयास करें।',
+      invalidResponseMsg: 'सर्वर से अमान्य या अपठनीय प्रतिक्रिया मिली।',
       noFakeNote:
         'बैकएंड ऑफ़लाइन होने पर ScamRakshak नकली स्कोर नहीं दिखाता। कृपया सुनिश्चित करें कि बैकएंड सर्वर चल रहा है और पुनः प्रयास करें।',
       retry: 'फिर से प्रयास करें',
     },
     dashboard: {
       subtitle: 'आप क्या जाँचना चाहते हैं?',
-      quickHeading: 'संदेश पेस्ट करें',
-      quickPlaceholder: 'SMS, WhatsApp संदेश या ईमेल यहाँ पेस्ट करें',
-      quickButton: 'संदेश स्कैनर खोलें',
-      quickNote: 'डिफ़ॉल्ट रूप से हमारे सर्वर पर सहेजा नहीं जाता।',
-      screenshotTitle: 'स्क्रीनशॉट जाँचें',
-      screenshotDesc: 'इमेज अपलोड करें। OCR टेक्स्ट पढ़ता है ताकि आप जाँचकर विश्लेषण कर सकें।',
-      urlTitle: 'लिंक जाँचें',
-      urlDesc: 'लिंक खोले बिना वेबसाइट का पता जाँचें।',
+      intro:
+        'नीचे दिए गए तीन स्कैनर में से चुनें। भेजे गए संदेश, स्क्रीनशॉट और लिंक डिफ़ॉल्ट रूप से सर्वर पर सहेजे नहीं जाते।',
+      msgTitle: 'संदेश स्कैनर',
+      msgDesc:
+        'SMS, WhatsApp संदेश या ईमेल में OTP/KYC जाल, दबाव और ठगी के संकेत जाँचें।',
+      msgAction: 'संदेश जाँचें',
+      screenshotTitle: 'स्क्रीनशॉट स्कैनर',
+      screenshotDesc:
+        'PNG, JPG या WebP स्क्रीनशॉट अपलोड करें। OCR टेक्स्ट निकालता है ताकि आप जाँच सकें।',
+      screenshotAction: 'स्क्रीनशॉट जाँचें',
+      urlTitle: 'लिंक स्कैनर',
+      urlDesc:
+        'वेबसाइट लिंक को खोले बिना संदिग्ध बनावट और थ्रेट-सूचियों के लिए जाँचें।',
+      urlAction: 'लिंक जाँचें',
       recentHeading: 'हाल की जाँचें',
       recentEmptyTitle: 'इस सत्र में अभी कोई जाँच नहीं हुई है',
       recentEmptyDesc:
@@ -427,13 +516,15 @@ export const UI_TEXT = {
       worth1Desc: 'किसी को भी अपना ओटीपी न बताएं, चाहे वह बैंक कर्मचारी होने का दावा ही क्यों न करे।',
       worth2Title: '“डिजिटल अरेस्ट” कॉल',
       worth2Desc: 'कोई भी एजेंसी वीडियो कॉल पर किसी को गिरफ्तार या पूछताछ नहीं करती।',
+      sosTitle: 'पहले ही OTP साझा किया या पैसे खो दिए?',
+      sosAction: 'आपातकालीन मदद खोलें · 1930',
     },
     landing: {
       eyebrow: 'ScamRakshak · पहचानें। समझें। सुरक्षित रहें।',
       heroTitle: 'कुछ गलत लग रहा है? टैप करने से पहले जाँचें।',
       heroSub:
         'संदेश पेस्ट करें, स्क्रीनशॉट अपलोड करें या लिंक जाँचें। ScamRakshak दिखाता है कि क्या संदिग्ध है और सरल भाषा में कारण समझाता है।',
-      ctaPrimary: 'संदेश जाँचें',
+      ctaPrimary: 'जाँच शुरू करें',
       ctaSecondary: 'सुरक्षा उपकरण देखें',
       heroNote:
         'उपयोग निःशुल्क है। आपके संदेश डिफ़ॉल्ट रूप से सहेजे नहीं जाते। स्कोर केवल सांकेतिक आकलन है, गारंटी नहीं।',
@@ -488,29 +579,29 @@ export const UI_TEXT = {
         'सत्यापन न होने या संदिग्ध संकेतों को स्पष्ट दिखाया जाता है। असत्यापित लिंक न खोलें।',
       aiHeading: 'AI संकेत देता है। नियम समझाते हैं।',
       aiSub:
-        'एक मॉडल भाषा का पैटर्न पहचानता है, जबकि तय नियम स्पष्ट खतरों को पकड़ते हैं। आपको दोनों दिखते हैं, ताकि कुछ भी छिपा न रहे।',
+        'अंग्रेज़ी SMS क्लासिफ़ायर बहुभाषी धोखाधड़ी नियमों के साथ काम करता है। आपको साफ़ दिखता है कि कौन-सा स्तर चला और क्या मिला।',
       aiSteps: [
         [
           '1',
-          'AI टेक्स्ट क्लासिफ़ायर',
-          'अंग्रेज़ी, हिन्दी और गुजराती के ठगी उदाहरणों से सीखे गए पैटर्न की जाँच करता है।',
+          'अंग्रेज़ी ML टेक्स्ट क्लासिफ़ायर',
+          'अंग्रेज़ी SMS स्पैम डेटा पर प्रशिक्षित TF-IDF + लॉजिस्टिक रिग्रेशन मॉडल अंग्रेज़ी टेक्स्ट की जाँच करता है। देवनागरी, गुजराती और हिंग्लिश के लिए यह मॉडल छोड़ा जाता है।',
         ],
         [
           '2',
-          'धोखाधड़ी नियम इंजन',
-          'OTP/PIN माँग, खाता बंद होने की धमकी, भुगतान निर्देश, नकली इनाम और प्रतिरूपण की जाँच करता है।',
+          'बहुभाषी धोखाधड़ी नियम इंजन',
+          'अंग्रेज़ी, हिन्दी, गुजराती और हिंग्लिश संदेशों में OTP/PIN माँग, UPI जाल, खाता बंद करने की धमकी, डिजिटल अरेस्ट और संदिग्ध लिंक की जाँच करता है।',
         ],
         [
           '3',
           'जोखिम इंजन',
-          'दोनों को मिलाकर 0 से 100 का सांकेतिक स्कोर देता है: कम (0–29), मध्यम (30–69), उच्च (70–100)।',
+          'उपलब्ध संकेतों को मिलाकर 0 से 100 का सांकेतिक स्कोर देता है: कम (0–29), मध्यम (30–69), उच्च (70–100)।',
         ],
       ],
       scamsHeading: 'भारत में रोज़ दिखने वाली ठगी के तरीके।',
       scamsAllLink: 'पूरा ठगी जागरूकता केंद्र खोलें',
       multiHeading: 'चेतावनियाँ जिन्हें आप आसानी से पढ़ सकें।',
       multiCopy:
-        'इंटरफ़ेस, जागरूकता सामग्री और सुरक्षा निर्देश अंग्रेज़ी, हिन्दी और गुजराती में उपलब्ध हैं।',
+        'इंटरफ़ेस, जागरूकता गाइड और नियम-आधारित व्याख्याएँ अंग्रेज़ी, हिन्दी और गुजराती में काम करती हैं। Tesseract OCR तीनों लिपियाँ पढ़ सकता है (भाषा पैक उपलब्ध होने पर), जबकि ML वर्गीकरण केवल अंग्रेज़ी टेक्स्ट पर चलता है।',
       privacyHeading: 'आपके संदेश केवल आपके पास रहते हैं।',
       privacySub: 'संदिग्ध संदेशों में निजी जानकारी हो सकती है। हमने इसी बात को ध्यान में रखकर इसे बनाया है।',
       privacyItems: [
@@ -562,7 +653,7 @@ export const UI_TEXT = {
       sampleLabels: ['बैंक KYC उदाहरण', 'नौकरी ऑफ़र उदाहरण', 'UPI अनुरोध उदाहरण', 'हिन्दी उदाहरण'],
       loadingTitle: 'ScamRakshak बैकएंड द्वारा संदेश जाँचा जा रहा है…',
       loadingDesc:
-        'भाषा विश्लेषण, AI टेक्स्ट वर्गीकरण, धोखाधड़ी नियम जाँच और जोखिम आकलन चल रहा है।',
+        'भाषा पहचान, बहुभाषी नियम जाँच, अंग्रेज़ी ML वर्गीकरण (जहाँ लागू हो) और जोखिम आकलन चल रहा है।',
       sideBeforeTitle: 'जाँचने से पहले',
       sideBefore: [
         'संदेश के अंदर किसी भी लिंक पर क्लिक न करें।',
@@ -599,7 +690,7 @@ export const UI_TEXT = {
       sideTitle: 'जानने योग्य बातें',
       sideItems: [
         'इमेज का उपयोग केवल टेक्स्ट पढ़ने और धोखाधड़ी जाँच के लिए होता है; इसे डिफ़ॉल्ट रूप से सहेजा नहीं जाता।',
-        'हिन्दी और गुजराती OCR की सटीकता स्क्रीनशॉट की स्पष्टता और भाषा मॉडल पर निर्भर करती है।',
+        'हिन्दी और गुजराती OCR की सटीकता स्क्रीनशॉट की स्पष्टता और भाषा पैक पर निर्भर करती है।',
         'यदि OCR कोई अक्षर गलत पढ़े, तो आप टेक्स्ट सुधारकर दोबारा जाँच चला सकते हैं।',
       ],
       scanAgain: 'दूसरा स्क्रीनशॉट जाँचें',
@@ -671,12 +762,30 @@ export const UI_TEXT = {
       noIndicators: 'इस संदेश के लिए बैकएंड द्वारा कोई अलग धोखाधड़ी संकेतक सूचीबद्ध नहीं किया गया।',
       howReachedTitle: 'हम इस आकलन तक कैसे पहुँचे',
       explanationTitle: 'विश्लेषण व्याख्या',
-      aiClassifier: 'AI क्लासिफ़ायर:',
+      aiClassifier: 'ML क्लासिफ़ायर:',
       ruleEngine: 'नियम आधारित इंजन:',
-      metadataTitle: 'सिस्टम विवरण',
-      languageLabel: 'भाषा',
-      modelStatusLabel: 'मॉडल स्थिति',
+      metadataTitle: 'जाँच पारदर्शिता',
+      languageLabel: 'प्रतिक्रिया भाषा',
+      modelStatusLabel: 'सक्रिय स्तर',
+      mlActiveLabel: 'ML क्लासिफ़ायर: सक्रिय (अंग्रेज़ी SMS मॉडल)',
+      mlSkippedLabel: 'ML क्लासिफ़ायर: हिन्दी/गुजराती के लिए छोड़ा गया (नियम सक्रिय)',
+      mlSkippedHinglishLabel: 'ML क्लासिफ़ायर: हिंग्लिश के लिए छोड़ा गया (नियम सक्रिय)',
+      mlUnavailableLabel: 'ML क्लासिफ़ायर: अनुपलब्ध (केवल नियम इंजन)',
+      rulesActiveLabel: 'धोखाधड़ी नियम इंजन: सक्रिय',
+      ocrUsedPrefix: 'OCR: टेसरैक्ट',
       defaultIndicatorTitle: 'संकेतक',
+      severityLabels: {
+        critical: 'गंभीर',
+        high: 'उच्च',
+        medium: 'मध्यम',
+        low: 'कम',
+      },
+      languageNames: {
+        en: 'अंग्रेज़ी (English)',
+        hi: 'हिन्दी',
+        gu: 'गुजराती',
+        hinglish: 'हिंग्लिश (Hinglish)',
+      },
     },
     urlResults: {
       verdicts: {
@@ -700,6 +809,9 @@ export const UI_TEXT = {
       indicatorsTitle: 'URL जाँच निष्कर्ष',
       providersTitle: 'थ्रेट-इंटेलिजेंस जाँच',
       explanationTitle: 'सत्यापन व्याख्या',
+      staticLabel: 'स्थैतिक जाँच:',
+      threatIntelLabel: 'थ्रेट इंटेलिजेंस:',
+      destinationSafeNote: 'पेज खोला गया: नहीं (केवल पते की स्थैतिक जाँच की गई)',
       safetyTitle: 'अनुशंसित सुरक्षा कदम',
       checkAnother: 'दूसरा लिंक जाँचें',
       emergencyHelp: 'आपातकालीन मदद · 1930',
@@ -725,13 +837,16 @@ export const UI_TEXT = {
 
   gu: {
     brandSub: 'ઓળખો. સમજો. સુરક્ષિત રહો.',
+    skipToContent: 'મુખ્ય સામગ્રી પર જાઓ',
     nav: {
+      primaryAria: 'મુખ્ય નેવિગેશન',
+      mobileAria: 'મોબાઇલ નેવિગેશન',
       home: 'હોમ',
       scan: 'તપાસો',
       awarenessNav: 'જાગૃતિ',
       emergencyNav: 'કટોકટી',
-      scanCta: 'મેસેજ તપાસો',
-      dashboard: 'ડેશબોર્ડ',
+      scanCta: 'તપાસ શરૂ કરો',
+      dashboard: 'સ્કેનર ડેશબોર્ડ',
       message: 'મેસેજ',
       screenshot: 'સ્ક્રીનશૉટ',
       url: 'લિંક',
@@ -739,7 +854,7 @@ export const UI_TEXT = {
       howItWorks: 'આ કેવી રીતે કામ કરે છે',
       awareness: 'છેતરપિંડી જાગૃતિ',
       emergency: 'કટોકટી મદદ',
-      getProtected: 'મેસેજ તપાસો',
+      getProtected: 'તપાસ શરૂ કરો',
       help: 'હેલ્પલાઇન 1930',
       menuOpen: 'નેવિગેશન મેનૂ ખોલો',
       menuClose: 'નેવિગેશન મેનૂ બંધ કરો',
@@ -761,24 +876,54 @@ export const UI_TEXT = {
       offline: 'વિશ્લેષણ સેવા ઉપલબ્ધ નથી',
       retry: 'ફરી પ્રયાસ કરો',
     },
+    serviceNotices: {
+      offlineMessage:
+        'બેકએન્ડ સેવા હાલમાં ઓફલાઇન છે. મેસેજ તપાસવા માટે બેકએન્ડ સર્વર ચાલુ હોવું જરૂરી છે.',
+      mlNotLoaded:
+        'આ સર્વર પર અંગ્રેજી ML મોડેલ લોડ થયેલ નથી; મેસેજ તપાસ માત્ર નિયમ-આધારિત એન્જિન પર ચાલે છે.',
+      offlineScreenshot:
+        'બેકએન્ડ સેવા હાલમાં ઓફલાઇન છે. સર્વર જોડાય ત્યાં સુધી સ્ક્રીનશૉટ OCR ચાલી શકશે નહીં.',
+      ocrUnavailable:
+        'આ સર્વર પર સ્ક્રીનશૉટ OCR ઉપલબ્ધ નથી (Tesseract ઉપલબ્ધ નથી). તમે મેસેજ સ્કેનરમાં લખાણ પેસ્ટ કરીને તપાસ કરી શકો છો.',
+      ocrPartial:
+        'સ્ક્રીનશૉટ OCR આંશિક ભાષા પૅક ({packs}) સાથે તૈયાર છે. કેટલીક પ્રાદેશિક લિપિ માટે જાતે ચકાસણી જરૂરી હોઈ શકે.',
+      ocrReady:
+        'સ્ક્રીનશૉટ OCR સક્રિય છે ({packs}). જરૂર હોય તો વાંચેલું લખાણ સુધારીને ફરી તપાસો.',
+      offlineUrl:
+        'બેકએન્ડ સેવા હાલમાં ઓફલાઇન છે. સર્વર જોડાય ત્યાં સુધી લિંક તપાસ ચાલી શકશે નહીં.',
+      urlThreatIntelConfigured:
+        'સ્થિર URL તપાસ સક્રિય છે; લિંક ખોલ્યા વિના દરેક સ્કેન પર બાહ્ય થ્રેટ-ઇન્ટેલિજન્સ સૂચિઓ તપાસવામાં આવશે.',
+      urlThreatIntelDisabled:
+        'આ સર્વર પર બાહ્ય થ્રેટ-ઇન્ટેલિજન્સ ફીડ્સ બંધ છે; લિંક માત્ર સ્થિર નિયમોથી તપાસાશે અને અચકાસાયેલ લિંક્સ “ચકાસવામાં અસમર્થ” બતાવશે.',
+    },
     errorBox: {
       unavailableTitle: 'વિશ્લેષણ સેવા ઉપલબ્ધ નથી',
       failedTitle: 'સ્કેન પૂર્ણ થઈ શક્યું નહીં',
       defaultMsg: 'વિશ્લેષણ સેવાનો સંપર્ક કરતી વખતે અણધારી ભૂલ આવી.',
+      networkMsg:
+        'ScamRakshak વિશ્લેષણ સેવાનો સંપર્ક થઈ શક્યો નથી. કૃપા કરીને ખાતરી કરો કે બેકએન્ડ સર્વર ચાલુ છે અને ફરી પ્રયાસ કરો.',
+      timeoutMsg: 'વિશ્લેષણ વિનંતીનો સમય પૂરો થઈ ગયો. કૃપા કરીને ફરી પ્રયાસ કરો.',
+      invalidResponseMsg: 'સર્વર તરફથી અમાન્ય કે વાંચી ન શકાય તેવો જવાબ મળ્યો.',
       noFakeNote:
         'બેકએન્ડ ઓફલાઇન હોય ત્યારે ScamRakshak નકલી સ્કોર બતાવતું નથી. કૃપા કરીને ખાતરી કરો કે બેકએન્ડ સર્વર ચાલુ છે અને ફરી પ્રયાસ કરો.',
       retry: 'ફરી પ્રયાસ કરો',
     },
     dashboard: {
       subtitle: 'તમે શું તપાસવા માંગો છો?',
-      quickHeading: 'મેસેજ પેસ્ટ કરો',
-      quickPlaceholder: 'SMS, WhatsApp મેસેજ અથવા ઇમેઇલ અહીં પેસ્ટ કરો',
-      quickButton: 'મેસેજ સ્કેનર ખોલો',
-      quickNote: 'મૂળભૂત રીતે અમારા સર્વર પર સચવાતું નથી.',
-      screenshotTitle: 'સ્ક્રીનશૉટ તપાસો',
-      screenshotDesc: 'છબી અપલોડ કરો. OCR લખાણ વાંચે છે જેથી તમે ચકાસીને વિશ્લેષણ કરી શકો.',
-      urlTitle: 'લિંક તપાસો',
-      urlDesc: 'લિંક ખોલ્યા વિના વેબસાઇટનું સરનામું તપાસો.',
+      intro:
+        'નીચેના ત્રણ સ્કેનરમાંથી એક પસંદ કરો. મોકલેલા મેસેજ, સ્ક્રીનશૉટ અને લિંક્સ મૂળભૂત રીતે અમારા સર્વર પર સચવાતા નથી.',
+      msgTitle: 'મેસેજ સ્કેનર',
+      msgDesc:
+        'SMS, WhatsApp મેસેજ કે ઇમેઇલમાં OTP/KYC જાળ, દબાણ અને છેતરપિંડીના શબ્દો તપાસો.',
+      msgAction: 'મેસેજ તપાસો',
+      screenshotTitle: 'સ્ક્રીનશૉટ સ્કેનર',
+      screenshotDesc:
+        'PNG, JPG અથવા WebP સ્ક્રીનશૉટ અપલોડ કરો. OCR લખાણ વાંચે છે જેથી તમે ચકાસી શકો.',
+      screenshotAction: 'સ્ક્રીનશૉટ તપાસો',
+      urlTitle: 'લિંક સ્કેનર',
+      urlDesc:
+        'શંકાસ્પદ વેબસાઇટ લિંકને ખોલ્યા વિના ફિશિંગ લક્ષણો અને થ્રેટ-સૂચિઓ માટે તપાસો.',
+      urlAction: 'લિંક તપાસો',
       recentHeading: 'તાજેતરની તપાસ',
       recentEmptyTitle: 'આ સત્રમાં હજુ સુધી કોઈ તપાસ થઈ નથી',
       recentEmptyDesc:
@@ -788,13 +933,15 @@ export const UI_TEXT = {
       worth1Desc: 'કોઈને પણ તમારો OTP જણાવશો નહીં, ભલે તે બેંક કર્મચારી હોવાનો દાવો કરે.',
       worth2Title: '“ડિજિટલ અરેસ્ટ” કૉલ',
       worth2Desc: 'કોઈ પણ એજન્સી વીડિયો કૉલ દ્વારા ધરપકડ કે પૂછપરછ કરતી નથી.',
+      sosTitle: 'પહેલાં જ OTP આપી દીધો કે પૈસા ગુમાવ્યા?',
+      sosAction: 'કટોકટી મદદ ખોલો · 1930',
     },
     landing: {
       eyebrow: 'ScamRakshak · ઓળખો. સમજો. સુરક્ષિત રહો.',
       heroTitle: 'કંઈક ખોટું લાગે છે? ટેપ કરતાં પહેલાં તપાસો.',
       heroSub:
         'મેસેજ પેસ્ટ કરો, સ્ક્રીનશૉટ અપલોડ કરો અથવા લિંક તપાસો. ScamRakshak શું શંકાસ્પદ છે તે બતાવે છે અને તમારી ભાષામાં કારણ સમજાવે છે.',
-      ctaPrimary: 'મેસેજ તપાસો',
+      ctaPrimary: 'તપાસ શરૂ કરો',
       ctaSecondary: 'સુરક્ષા સાધનો જુઓ',
       heroNote:
         'વાપરવા માટે નિઃશુલ્ક. તમારા મેસેજ મૂળભૂત રીતે સચવાતા નથી. સ્કોર માત્ર સૂચક મૂલ્યાંકન છે, ખાતરી નથી.',
@@ -849,29 +996,29 @@ export const UI_TEXT = {
         'ચકાસણી ન થઈ શકે કે શંકાસ્પદ સંકેતો હોય તો સ્પષ્ટ બતાવાય છે. અચકાસાયેલ લિંક ન ખોલો.',
       aiHeading: 'AI નિર્દેશ કરે છે. નિયમો સમજાવે છે.',
       aiSub:
-        'એક મોડેલ શબ્દોની ઢબ ઓળખે છે અને નિશ્ચિત નિયમો ચોક્કસ ખતરાઓ પકડે છે. તમને બંને દેખાય છે.',
+        'અંગ્રેજી SMS ક્લાસિફાયર બહુભાષી છેતરપિંડી નિયમો સાથે કામ કરે છે. તમને સ્પષ્ટ દેખાય છે કે કયું સ્તર ચાલ્યું અને શું મળ્યું.',
       aiSteps: [
         [
           '1',
-          'AI ટેક્સ્ટ ક્લાસિફાયર',
-          'અંગ્રેજી, હિન્દી અને ગુજરાતીના લેબલ કરેલા છેતરપિંડીના નમૂનાઓ પરથી શીખેલી ઢબ તપાસે છે.',
+          'અંગ્રેજી ML ટેક્સ્ટ ક્લાસિફાયર',
+          'અંગ્રેજી SMS સ્પામ ડેટા પર તાલીમ પામેલ TF-IDF + લોજિસ્ટિક રિગ્રેશન મોડેલ અંગ્રેજી લખાણ તપાસે છે. હિન્દી, ગુજરાતી અને હિંગ્લિશ માટે તે છોડવામાં આવે છે.',
         ],
         [
           '2',
-          'છેતરપિંડી નિયમ એન્જિન',
-          'OTP/PIN ની માંગ, ખાતું બંધ કરવાની ધમકી, ચુકવણીની સૂચનાઓ, નકલી ઇનામો અને ઢોંગ તપાસે છે.',
+          'બહુભાષી છેતરપિંડી નિયમ એન્જિન',
+          'અંગ્રેજી, હિન્દી, ગુજરાતી અને હિંગ્લિશ મેસેજમાં OTP/PIN ની માંગ, UPI જાળ, ખાતું બંધ કરવાની ધમકી, ડિજિટલ અરેસ્ટ અને શંકાસ્પદ લિંક્સ તપાસે છે.',
         ],
         [
           '3',
           'જોખમ એન્જિન',
-          'બંને સ્તરોને જોડીને 0 થી 100 નો સૂચક સ્કોર આપે છે: ઓછું (0–29), મધ્યમ (30–69), ઊંચું (70–100).',
+          'ઉપલબ્ધ સંકેતોને જોડીને 0 થી 100 નો સૂચક સ્કોર આપે છે: ઓછું (0–29), મધ્યમ (30–69), ઊંચું (70–100).',
         ],
       ],
       scamsHeading: 'ભારતમાં દરરોજ જોવા મળતી છેતરપિંડી.',
       scamsAllLink: 'સંપૂર્ણ છેતરપિંડી જાગૃતિ કેન્દ્ર ખોલો',
       multiHeading: 'ચેતવણીઓ જે તમે સરળતાથી વાંચી શકો.',
       multiCopy:
-        'ઇન્ટરફેસ, જાગૃતિ માર્ગદર્શિકા અને સુરક્ષા પગલાં અંગ્રેજી, હિન્દી અને ગુજરાતીમાં ઉપલબ્ધ છે.',
+        'ઇન્ટરફેસ, જાગૃતિ માર્ગદર્શિકા અને નિયમ-આધારિત સમજૂતીઓ અંગ્રેજી, હિન્દી અને ગુજરાતીમાં ઉપલબ્ધ છે. Tesseract OCR ત્રણેય લિપિ વાંચી શકે છે (ભાષા પૅક ઉપલબ્ધ હોય ત્યારે), જ્યારે ML વર્ગીકરણ માત્ર અંગ્રેજી લખાણ પર ચાલે છે.',
       privacyHeading: 'તમારા મેસેજ તમારા જ રહે છે.',
       privacySub: 'શંકાસ્પદ મેસેજમાં ખાનગી વિગતો હોઈ શકે છે. અમે તે ધ્યાનમાં રાખીને બનાવ્યું છે.',
       privacyItems: [
@@ -923,7 +1070,7 @@ export const UI_TEXT = {
       sampleLabels: ['બેંક KYC નમૂનો', 'નોકરી ઑફર નમૂનો', 'UPI વિનંતી નમૂનો', 'हिन्दी નમૂનો'],
       loadingTitle: 'ScamRakshak બેકએન્ડ દ્વારા મેસેજ તપાસાઈ રહ્યો છે…',
       loadingDesc:
-        'ભાષા પ્રક્રિયા, AI ટેક્સ્ટ વર્ગીકરણ, છેતરપિંડી નિયમો અને જોખમ મૂલ્યાંકન ચાલી રહ્યું છે.',
+        'ભાષા ઓળખ, બહુભાષી નિયમો, અંગ્રેજી ML વર્ગીકરણ (લાગુ પડતું હોય ત્યારે) અને જોખમ મૂલ્યાંકન ચાલી રહ્યું છે.',
       sideBeforeTitle: 'તપાસતા પહેલાં',
       sideBefore: [
         'મેસેજની અંદર કોઈ પણ લિંક પર ક્લિક કરશો નહીં.',
@@ -1032,12 +1179,30 @@ export const UI_TEXT = {
       noIndicators: 'આ મેસેજ માટે બેકએન્ડ દ્વારા કોઈ અલગ છેતરપિંડી સંકેતો આપવામાં આવ્યા નથી.',
       howReachedTitle: 'અમે આ મૂલ્યાંકન પર કેવી રીતે પહોંચ્યા',
       explanationTitle: 'વિશ્લેષણ સમજૂતી',
-      aiClassifier: 'AI ક્લાસિફાયર:',
+      aiClassifier: 'ML ક્લાસિફાયર:',
       ruleEngine: 'નિયમ આધારિત એન્જિન:',
-      metadataTitle: 'સિસ્ટમ માહિતી',
-      languageLabel: 'ભાષા',
-      modelStatusLabel: 'મોડેલ સ્થિતિ',
+      metadataTitle: 'તપાસ પારદર્શિતા',
+      languageLabel: 'પ્રતિસાદ ભાષા',
+      modelStatusLabel: 'સક્રિય સ્તરો',
+      mlActiveLabel: 'ML ક્લાસિફાયર: સક્રિય (અંગ્રેજી SMS મોડેલ)',
+      mlSkippedLabel: 'ML ક્લાસિફાયર: હિન્દી/ગુજરાતી માટે છોડાયેલ (નિયમો સક્રિય)',
+      mlSkippedHinglishLabel: 'ML ક્લાસિફાયર: હિંગ્લિશ માટે છોડાયેલ (નિયમો સક્રિય)',
+      mlUnavailableLabel: 'ML ક્લાસિફાયર: ઉપલબ્ધ નથી (માત્ર નિયમ એન્જિન)',
+      rulesActiveLabel: 'છેતરપિંડી નિયમ એન્જિન: સક્રિય',
+      ocrUsedPrefix: 'OCR: ટેસરૅક્ટ',
       defaultIndicatorTitle: 'સંકેત',
+      severityLabels: {
+        critical: 'ગંભીર',
+        high: 'ઊંચું',
+        medium: 'મધ્યમ',
+        low: 'ઓછું',
+      },
+      languageNames: {
+        en: 'અંગ્રેજી (English)',
+        hi: 'હિન્દી',
+        gu: 'ગુજરાતી',
+        hinglish: 'હિંગ્લિશ (Hinglish)',
+      },
     },
     urlResults: {
       verdicts: {
@@ -1061,6 +1226,9 @@ export const UI_TEXT = {
       indicatorsTitle: 'URL તપાસ પરિણામો',
       providersTitle: 'થ્રેટ-ઇન્ટેલિજન્સ તપાસ',
       explanationTitle: 'ચકાસણી સમજૂતી',
+      staticLabel: 'સ્થિર તપાસ:',
+      threatIntelLabel: 'થ્રેટ ઇન્ટેલિજન્સ:',
+      destinationSafeNote: 'પેજ ખોલવામાં આવ્યું: ના (માત્ર સરનામાની સ્થિર તપાસ)',
       safetyTitle: 'સૂચવેલા સુરક્ષા પગલાં',
       checkAnother: 'બીજી લિંક તપાસો',
       emergencyHelp: 'કટોકટી મદદ · 1930',

@@ -1,198 +1,561 @@
-# ScamRakshak — Backend (Steps 1–4 Complete)
+# ScamRakshak — Backend
 
-**Detect. Understand. Protect.**  
+**Detect. Understand. Protect.**
+
 Built for **Rack It Up 2026 — AI for Everyday India**.
 
-This folder contains the Python + FastAPI backend for **ScamRakshak**.  
-- **Step 1 (Backend Foundation)**: Complete & verified.
-- **Step 2 (Detection Intelligence Engine)**: Complete & verified.
-- **Step 3 (Complete Scanners — Message, Screenshot OCR, URL)**: Complete & verified.
-- **Step 4 (Frontend Integration, Final Testing & Deployment Prep)**: Complete & verified.
+The ScamRakshak backend provides the APIs and detection services responsible for message analysis, screenshot OCR, URL inspection, risk assessment, and safety explanations.
 
 ---
 
-## What Is Built vs. What Is Planned
+## Technology Stack
 
-### Completed in Step 1 (Foundation)
-- Modular FastAPI application (`app/main.py`, `app/config.py`)
-- Environment-based settings with `python-dotenv` (`.env.example`)
-- Explicit CORS configuration for the React frontend (`http://localhost:5173`)
-- `GET /api/v1/health` health check endpoint returning real ML and OCR readiness
-- Consistent JSON error responses compatible with `frontend/src/api/client.js`
-- Reusable Pydantic schemas (`app/schemas/requests.py`, `app/schemas/responses.py`)
-- Interactive Swagger API documentation at `/docs`
-
-### Completed in Step 2 (Detection Intelligence Engine)
-- **Unicode-Safe Preprocessing & Language Detection** (`app/detection/preprocessing.py`) for `en`, `hi`, `gu`, and `hinglish`
-- **Context-Aware Multilingual Rule Engine** (`app/detection/rules.py`) with educational-context false-positive suppression
-- **Lightweight ML Classifier** (`ml/` & `app/detection/ml_classifier.py`) — word + char TF-IDF + `LogisticRegression` trained on the **UCI SMS Spam Collection Dataset** (CC BY 4.0)
-- **Deterministic Risk Scoring Engine** (`app/detection/risk_engine.py`) (`0–29` Low, `30–69` Medium, `70–100` High)
-- **Multilingual Explainable Outputs** (`app/detection/explanations.py`) in English, Hindi, and Gujarati
-
-### Completed in Step 3 (Complete Scanners)
-1. **Message Scanner (`POST /api/v1/scan/message`)**
-   - Analyzes SMS, WhatsApp messages, emails, and edited OCR text using the Step 2 hybrid engine.
-2. **Screenshot OCR Scanner (`POST /api/v1/scan/image`)**
-   - Accepts `multipart/form-data` with `file` (PNG/JPG/WebP, max 10 MB) and optional `language` (`auto`, `en`, `hi`, `gu`).
-   - Validates actual binary image pixels with Pillow (`app/ocr/image_validator.py`) rather than trusting file extensions or MIME headers.
-   - Extracts genuine text using Tesseract OCR (`app/ocr/tesseract_ocr.py`) with verified language-pack checks and guaranteed temporary-file cleanup.
-   - Feeds extracted text through the shared Step 2 detection engine (`app/services/screenshot_analysis_service.py`).
-   - Honestly returns `ocr_status: "no_text_detected"` without inventing a risk score when an image has no readable text, and returns HTTP `503` if Tesseract or a requested language pack is missing.
-3. **URL Security Scanner (`POST /api/v1/scan/url`)**
-   - Safely parses and inspects URLs offline via `urllib.parse` (`app/threat_intelligence/url_analyzer.py`) — detects HTTP-only links, raw IP hosts, internal/localhost/cloud-metadata addresses, URL shorteners, `@` spoofing, punycode (`xn--`), deep subdomains, and lookalike Indian bank/government domains.
-   - Integrates **URLhaus** and optional **Google Safe Browsing v4** (`app/threat_intelligence/providers.py`) with bounded timeouts.
-   - Returns the four honest states expected by the frontend: `known_malicious`, `suspicious`, `no_known_threat`, or `unable_to_verify`. Never treats an unavailable lookup as safe.
-
-### Completed in Step 4 (Integration, Testing & Deployment Prep)
-- Default CORS support for React Vite dev/preview origins (`localhost:3000`, `localhost:5173`, `localhost:4173`) plus custom production origins via `ALLOWED_ORIGINS` (wildcards rejected)
-- End-to-end integration and security/contract test suite (`tests/test_step4_integration.py`)
-- Production container & Render Blueprint setup (`backend/Dockerfile`, `backend/.dockerignore`, `render.yaml`) including `tesseract-ocr` + English (`eng`), Hindi (`hin`), and Gujarati (`guj`) language packs
+| Component | Technology |
+|---|---|
+| Language | Python 3.12 |
+| API Framework | FastAPI |
+| Data Validation | Pydantic |
+| ML Framework | scikit-learn |
+| Model | TF-IDF + Logistic Regression |
+| Image Processing | Pillow |
+| OCR | Tesseract |
+| URL Intelligence | URLhaus, optional Google Safe Browsing |
+| Testing | pytest |
+| Deployment | Docker + Render |
 
 ---
 
-## Security & Privacy Protections
+## Backend Architecture
 
-- **Zero Destination Fetching**: The URL scanner **never** visits, fetches, downloads, executes, or resolves DNS for user-submitted URLs. Outbound requests go strictly to hardcoded threat-intelligence API endpoints, and external lookups are skipped for private/localhost/metadata hosts.
-- **No Persistent Storage of User Inputs**: Submitted messages, URLs, and uploaded screenshots are never stored in a database or logged in full. Temporary re-encoded PNGs created for OCR are immediately unlinked in a `finally` block.
-- **Content-Based Upload Validation**: Pillow verifies real image headers, pixel decoding, and a 25 MP decompression-bomb cap.
-
----
-
-## Tesseract OCR Setup (Windows & Linux)
-
-To enable live screenshot OCR locally on Windows:
-1. Install **Tesseract OCR** (e.g., UB Mannheim Windows installer).
-2. During installation, select **Additional language data**: **Hindi (`hin`)** and **Gujarati (`guj`)** alongside **English (`eng`)**.
-3. If `tesseract.exe` is not on your `PATH`, set `TESSERACT_CMD` in `backend/.env`:
-   ```env
-   TESSERACT_CMD=C:\Program Files\Tesseract-OCR\tesseract.exe
-   ```
-4. Verify installed language packs:
-   ```powershell
-   tesseract --list-langs
-   ```
-
----
-
-## Threat Intelligence Configuration
-
-In `backend/.env`:
-```env
-URLHAUS_ENABLED=true
-URLHAUS_AUTH_KEY=
-GOOGLE_SAFE_BROWSING_API_KEY=
-THREAT_INTEL_TIMEOUT_SECONDS=6.0
+```text
+backend/
+│
+├── app/
+│   ├── api/
+│   │   └── routes/
+│   │       ├── health.py
+│   │       └── scan.py
+│   │
+│   ├── detection/
+│   │   ├── explanations.py
+│   │   ├── ml_classifier.py
+│   │   ├── preprocessing.py
+│   │   ├── risk_engine.py
+│   │   └── rules.py
+│   │
+│   ├── ocr/
+│   │   ├── image_validator.py
+│   │   └── tesseract_ocr.py
+│   │
+│   ├── schemas/
+│   │   ├── requests.py
+│   │   └── responses.py
+│   │
+│   ├── services/
+│   │   ├── message_analysis_service.py
+│   │   ├── screenshot_analysis_service.py
+│   │   └── url_analysis_service.py
+│   │
+│   ├── threat_intelligence/
+│   │   ├── providers.py
+│   │   └── url_analyzer.py
+│   │
+│   ├── config.py
+│   ├── main.py
+│   └── security.py
+│
+├── bin/
+│   └── Tesseract binary and license information
+│
+├── ml/
+│   ├── data/
+│   ├── models/
+│   │   ├── scam_text_classifier.joblib
+│   │   └── model_metadata.json
+│   └── training/
+│       ├── prepare_dataset.py
+│       └── train_model.py
+│
+├── tessdata/
+│   ├── eng.traineddata
+│   ├── hin.traineddata
+│   └── guj.traineddata
+│
+├── tests/
+├── .dockerignore
+├── .env.example
+├── Dockerfile
+├── requirements.txt
+└── README.md
 ```
-- `URLHAUS_AUTH_KEY` and `GOOGLE_SAFE_BROWSING_API_KEY` are optional. If unavailable or unconfigured, static URL analysis still works and unverified clean-looking URLs honestly report `unable_to_verify`.
 
 ---
 
-## API Examples
+## Core API Endpoints
 
-### 1. Message Scan (`POST /api/v1/scan/message`)
-Request:
+All API endpoints use the `/api/v1` prefix.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/v1/health` | Backend and service health |
+| POST | `/api/v1/scan/message` | Analyze message text |
+| POST | `/api/v1/scan/image` | Extract and analyze screenshot text |
+| POST | `/api/v1/scan/url` | Inspect suspicious website URL |
+
+Interactive API documentation:
+
+```text
+http://localhost:8000/docs
+```
+
+---
+
+## 1. Message Analysis
+
+**Endpoint**
+
+```text
+POST /api/v1/scan/message
+```
+
+### Request
+
 ```json
 {
-  "text": "Dear customer, your SBI account will be blocked today. Update KYC immediately and share OTP.",
+  "text": "Your bank account will be blocked. Update KYC immediately and share your OTP.",
   "language": "auto",
-  "source": "sms"
+  "source": "whatsapp"
 }
 ```
 
-### 2. Screenshot OCR Scan (`POST /api/v1/scan/image`)
-`multipart/form-data`:
-- `file`: PNG/JPG/WebP image file (max 10 MB)
-- `language`: `auto` | `en` | `hi` | `gu`
+### Supported inputs
 
-### 3. URL Scan (`POST /api/v1/scan/url`)
-Request:
+- SMS
+- WhatsApp messages
+- Email text
+- Manually edited OCR text
+
+### Detection pipeline
+
+1. Input validation.
+2. Text preprocessing.
+3. Language identification.
+4. Deterministic fraud-rule evaluation.
+5. English ML classification when supported.
+6. Risk assessment.
+7. Explanation generation.
+8. Safety recommendations.
+
+---
+
+## 2. Screenshot Analysis
+
+**Endpoint**
+
+```text
+POST /api/v1/scan/image
+```
+
+### Accepted formats
+
+- PNG
+- JPG/JPEG
+- WebP
+
+### Upload limits
+
+- Maximum file size: 10 MB.
+- Maximum image size: 25 megapixels.
+
+### OCR capabilities
+
+Tesseract OCR supports:
+
+| Language | Tesseract language code |
+|---|---|
+| English | `eng` |
+| Hindi | `hin` |
+| Gujarati | `guj` |
+
+### Image processing
+
+Pillow is used for:
+
+- Image validation.
+- Actual file-content verification.
+- EXIF orientation handling.
+- Transparent-image compositing.
+- Image preprocessing.
+- Temporary PNG generation.
+
+Temporary OCR files are cleaned up after processing.
+
+### User workflow
+
+1. Upload a screenshot.
+2. Backend validates the image.
+3. OCR extracts text.
+4. Extracted text and the initial analysis are displayed.
+5. User can edit extracted text.
+6. Edited text can be analyzed again.
+
+If no readable text is detected, the backend does not fabricate a risk score.
+
+**Implementation note:** The current implementation uses Pillow and Tesseract rather than OpenCV. The initial screenshot request performs OCR and analysis together, followed by editable OCR review and re-analysis.
+
+---
+
+## 3. URL Analysis
+
+**Endpoint**
+
+```text
+POST /api/v1/scan/url
+```
+
+### Request
+
 ```json
 {
-  "url": "http://sbi-kyc-update.in/verify"
+  "url": "http://example-suspicious-domain.in/verify"
 }
 ```
 
+### Analysis capabilities
+
+- URL parsing and normalization.
+- Suspicious hostname detection.
+- IP-based URL checks.
+- Punycode and IDN indicators.
+- Brand impersonation patterns.
+- Suspicious subdomains.
+- URL shortener checks.
+- Sensitive query parameter sanitization.
+- Private and reserved IP protection.
+
+### Threat intelligence
+
+Supported providers:
+
+- URLhaus.
+- Optional Google Safe Browsing.
+
+Provider availability depends on configuration and external service availability.
+
+### URL verification outcomes
+
+| Status | Meaning |
+|---|---|
+| `known_malicious` | Threat intelligence identified a known malicious URL. |
+| `suspicious` | Static analysis identified suspicious characteristics. |
+| `no_known_threat` | Available checks did not identify a known threat. |
+| `unable_to_verify` | The URL could not be reliably verified. |
+
+**Security principle:** Submitted URLs are inspected statically. The backend does not automatically open or fetch the submitted destination.
+
+A `no_known_threat` result does not guarantee that a website is safe.
+
 ---
 
-## ML Dataset Provenance & Real Evaluation Metrics
+## AI and Detection Engine
 
-- **Dataset**: [UCI SMS Spam Collection Dataset](https://archive.ics.uci.edu/dataset/228/sms+spam+collection) (Almeida & Hidalgo, 2012, DOI: `10.24432/C5CC84`, License: **CC BY 4.0**) — 5,574 real English SMS messages (`747` spam, `4,827` ham).
-- **Model**: Word TF-IDF `(1, 2)` + Character `char_wb` TF-IDF `(3, 5)` + balanced `LogisticRegression` (stratified 80/20 split).
-- **Measured Test-Split Metrics**: Accuracy `0.9928`, Precision `0.9862`, Recall `0.9597`, F1 `0.9728`, ROC-AUC `0.9954`.
-- **Known Limitations**: ML classifier is English-only (skipped for Devanagari/Gujarati); OCR requires system Tesseract + `eng`/`hin`/`guj` traineddata packs; all risk scores are indicative assessments, not legal guarantees.
+ScamRakshak combines machine learning and deterministic detection rules.
+
+### Machine Learning Classifier
+
+The ML pipeline uses:
+
+- Word-level TF-IDF.
+- Character-level TF-IDF.
+- Logistic Regression.
+- The UCI SMS Spam Collection dataset.
+
+The trained artifact is stored at:
+
+```text
+ml/models/scam_text_classifier.joblib
+```
+
+Model metadata is stored at:
+
+```text
+ml/models/model_metadata.json
+```
+
+### Language Scope
+
+The classifier is trained on English SMS data.
+
+| Language | Detection approach |
+|---|---|
+| English | ML + deterministic rules |
+| Hindi | Deterministic rules |
+| Gujarati | Deterministic rules |
+| Hinglish | Deterministic rules |
+
+The English-trained classifier is not represented as a multilingual ML model.
+
+### Rule-Based Detection
+
+The detection engine includes indicators associated with:
+
+- OTP and PIN theft.
+- UPI payment traps.
+- Fake KYC requests.
+- Banking and government impersonation.
+- Digital arrest threats.
+- Fake job offers.
+- Investment and loan scams.
+- Suspicious links.
+- Urgency and pressure tactics.
+
+### Risk Assessment
+
+The risk engine produces an indicative score from 0 to 100.
+
+| Score | Classification |
+|---|---|
+| 0–29 | Low |
+| 30–69 | Medium |
+| 70–100 | High |
+
+The engine combines available detection signals and generates explanations and safety recommendations.
+
+The score is not a calibrated probability of fraud.
 
 ---
 
-## Running Backend & Tests (Windows PowerShell)
+## Installation and Local Development
+
+### Prerequisites
+
+- Python 3.12.
+- pip.
+- Tesseract OCR for local screenshot processing.
+- Windows, Linux, or macOS.
+
+### 1. Navigate to the backend
+
+From the project root:
 
 ```powershell
 cd backend
+```
+
+### 2. Create a virtual environment
+
+```powershell
 python -m venv .venv
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+```
+
+### 3. Activate the environment
+
+Windows PowerShell:
+
+```powershell
 .\.venv\Scripts\Activate.ps1
+```
+
+### 4. Configure environment variables
+
+```powershell
 Copy-Item .env.example .env
+```
+
+### 5. Install dependencies
+
+```powershell
+python -m pip install --upgrade pip
 pip install -r requirements.txt
+```
+
+The saved ML artifact is version-sensitive. Use the scikit-learn version pinned in `requirements.txt` and recorded in `ml/models/model_metadata.json`.
+
+### 6. Start the API server
+
+```powershell
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-## Running Backend & Tests (Linux / macOS)
+Backend:
 
-```bash
-cd backend
-python3 -m venv .venv
-source .venv/bin/activate
-cp .env.example .env
-pip install -r requirements.txt
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+http://localhost:8000
+
+Health endpoint:
+
+http://localhost:8000/api/v1/health
+
+Interactive API documentation:
+
+http://localhost:8000/docs
+
+---
+
+## Environment Variables
+
+Configuration is provided through:
+
+```text
+.env.example
 ```
 
-Run all backend tests:
-```bash
+Important settings include:
+
+| Variable | Purpose |
+|---|---|
+| `APP_NAME` | Application name |
+| `APP_VERSION` | API version |
+| `ENVIRONMENT` | Runtime environment |
+| `ALLOWED_ORIGINS` | Trusted frontend origins |
+| `TESSERACT_CMD` | Optional custom Tesseract executable path |
+| `URLHAUS_ENABLED` | Enable or disable URLhaus |
+| `URLHAUS_AUTH_KEY` | Optional URLhaus authentication |
+| `GOOGLE_SAFE_BROWSING_API_KEY` | Optional Google Safe Browsing key |
+| `THREAT_INTEL_TIMEOUT_SECONDS` | Threat-intelligence request timeout |
+| `TRUST_PROXY_HEADERS` | Enable trusted reverse-proxy header handling |
+| `TRUSTED_PROXY_IPS` | Trusted proxy addresses |
+
+Use the actual variable names supported by `app/config.py` and `.env.example` when configuring your deployment.
+
+Never commit real API keys or credentials.
+
+---
+
+## Running Tests
+
+Activate the backend virtual environment first.
+
+Run the full test suite:
+
+```powershell
 pytest -v
 ```
 
-Run frontend tests (from repository root or `frontend/`):
-```bash
-npm test
+Run a specific test file:
+
+```powershell
+pytest -v tests/test_detection_engine.py
+```
+
+The test suite covers:
+
+- Detection engine.
+- ML artifact loading.
+- Risk assessment.
+- Health endpoint.
+- Message scanning.
+- Screenshot OCR.
+- URL analysis.
+- URL privacy and SSRF protection.
+- Security hardening.
+- Integration behaviour.
+
+---
+
+## Security and Privacy
+
+The backend includes:
+
+- Pydantic request validation.
+- Message and image input limits.
+- Image-content verification.
+- Temporary-file cleanup.
+- Privacy-conscious application logging.
+- Error-response sanitization.
+- CORS origin validation.
+- Security response headers.
+- Proxy-aware rate limiting.
+- Static URL inspection.
+- SSRF protections.
+- Sensitive URL query sanitization.
+- No default storage of submitted messages, images, or URLs.
+
+The in-memory rate limiter is single-process and resets when the backend restarts.
+
+---
+
+## Docker Deployment
+
+The backend includes:
+
+```text
+Dockerfile
+.dockerignore
+```
+
+The Docker image:
+
+- Uses Python 3.12 slim.
+- Installs FastAPI dependencies.
+- Installs Tesseract OCR.
+- Includes English, Hindi, and Gujarati OCR language packs.
+- Preserves the trained ML model.
+- Runs the application as a non-root user.
+- Binds to the deployment-provided port.
+
+Build locally from the backend directory:
+
+```powershell
+docker build -t scamrakshak-backend .
+```
+
+Run locally:
+
+```powershell
+docker run -p 8000:8000 scamrakshak-backend
 ```
 
 ---
 
-## Frontend ↔ Backend Integration
+## Deployment — Render
 
-1. Start the FastAPI backend on `http://localhost:8000`.
-2. In `frontend/`, copy `frontend/.env.example` to `frontend/.env` and ensure:
-   ```env
-   VITE_API_BASE_URL=http://localhost:8000
-   ```
-3. Start the React frontend (`npm run dev` from root or `frontend/`).
-4. Ensure `ALLOWED_ORIGINS` in `backend/.env` includes the frontend origin (`http://localhost:3000` or `http://localhost:5173` locally, or your deployed Vercel URL in production).
+The backend is configured for Render through:
+
+```text
+render.yaml
+```
+
+The deployment uses the backend Dockerfile.
+
+Important production configuration:
+
+- Set `ALLOWED_ORIGINS` to the deployed Vercel frontend origin.
+- Configure optional threat-intelligence credentials securely.
+- Preserve the ML model artifact.
+- Ensure Tesseract and its language packs are available.
+- Keep trusted proxy settings consistent with the deployment environment.
+
+Health check:
+
+```text
+/api/v1/health
+```
 
 ---
 
-## Deploying Backend to Render (Recommended: Docker Runtime)
+## Known Limitations
 
-Render's native Python build image does not ship the `tesseract-ocr` binary or Hindi/Gujarati language data (`hin`, `guj`). Use the provided `backend/Dockerfile` and root `render.yaml` so Screenshot OCR works in all three languages in production:
+1. The ML classifier is English-trained and does not provide equivalent Hindi, Gujarati, or Hinglish ML coverage.
+2. The Indian scam benchmark is small and intended for demonstration and regression testing.
+3. OCR accuracy depends on image quality and language selection.
+4. URL threat intelligence depends on external provider availability and configured credentials.
+5. Newly created malicious URLs may not yet appear in threat-intelligence feeds.
+6. The in-memory rate limiter is not distributed across multiple backend instances.
+7. Risk scores are indicative triage assessments, not guaranteed fraud probabilities.
 
-1. Push the repository to GitHub (verify `.env` files are excluded by `.gitignore`).
-2. In Render, click **New → Blueprint** (or **New → Web Service** using Docker with Root Directory `backend`).
-3. Set environment variables in the Render dashboard:
-   - `ENVIRONMENT=production`
-   - `ALLOWED_ORIGINS=https://your-frontend.vercel.app` (your exact Vercel origin, no trailing slash, no `*`)
-   - `URLHAUS_ENABLED=true`
-   - `URLHAUS_AUTH_KEY=` *(optional)*
-   - `GOOGLE_SAFE_BROWSING_API_KEY=` *(optional)*
-   - `THREAT_INTEL_TIMEOUT_SECONDS=6.0`
-4. Production start command (configured in `backend/Dockerfile`):
-   ```sh
-   uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}
-   ```
-5. Health check path: `/api/v1/health`.
-6. After Render deploys, copy your live service URL (e.g., `https://scamrakshak-api.onrender.com`), set `VITE_API_BASE_URL` in Vercel (without a trailing slash), and redeploy the frontend.
+---
 
-### Free-Tier Notes & Known Limitations
-- **Render Free Tier Cold Starts**: Free web services spin down after inactivity; the first request after sleep can take ~30–60 seconds (note that the frontend uses a 6 s health-check timeout and 20–40 s scan timeouts, so click Retry if waking up from cold sleep).
-- **Ephemeral Filesystem**: Free containers do not retain local disk writes across restarts. ScamRakshak intentionally never stores user messages, URLs, or screenshots on disk.
-- **Native Python Fallback**: If deployed on a Python host without Docker/Tesseract installed, Message and URL scanners still run normally while `/api/v1/health` reports `screenshot_ocr: "unavailable_tesseract_missing"` and `/api/v1/scan/image` returns HTTP `503`.
-- **Threat Intelligence Rate Limits**: URLhaus (optional Auth-Key) and Google Safe Browsing (optional API key) are subject to external network timeouts and free-tier quotas; unverified clean-looking URLs return `unable_to_verify`.
+## Responsible Use
 
+ScamRakshak helps users recognize suspicious digital activity but cannot guarantee that every scam will be detected.
+
+Users should verify banking, payment, and government requests through official channels.
+
+For suspected cyber financial fraud in India:
+
+- Call **1930**.
+- Report at https://cybercrime.gov.in/.
+
+---
+
+**ScamRakshak — Detect. Understand. Protect.**

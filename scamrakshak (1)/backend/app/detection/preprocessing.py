@@ -12,23 +12,45 @@ _LATIN_RE = re.compile(r"[A-Za-z]")
 _URL_RE = re.compile(r"(https?://\S+|www\.\S+)", re.IGNORECASE)
 
 _HINGLISH_MARKERS = {
-    "aap", "aapka", "aapki", "aapko", "abhi", "batao", "bataiye", "bataen",
-    "band", "bhej", "bhejo", "bhejiye", "hai", "hain", "ho", "hoga", "jayega",
-    "jaega", "jaldi", "jeet", "jeete", "karo", "karen", "karein", "karna",
-    "khata", "khatam", "kijiye", "kripaya", "kripya", "milega", "mili",
-    "nahi", "paisa", "paise", "rupaye", "turant", "varna", "warna",
+    "aap", "aapka", "aapki", "aapko", "abhi", "bata", "batao", "bataiye", "bataen",
+    "band", "bhej", "bhejo", "bhejiye", "bhai", "dhyan", "hai", "hain", "ho", "hoga",
+    "jayega", "jaega", "jaldi", "jeet", "jeete", "jeeta", "kabhi", "karo", "karen",
+    "karein", "karna", "khata", "khatam", "kijiye", "kisi", "kripaya", "kripya",
+    "maangta", "mat", "milega", "mili", "milte", "nahi", "paane", "paisa", "paise",
+    "rakhein", "rupaye", "sham", "turant", "varna", "warna",
 }
 
 _EDUCATIONAL_CONTEXT_PATTERNS = [
-    re.compile(r"\b(never|do\s+not|don't)\s+(share|disclose|reveal|give|send|enter)\s+(your\s+|an\s+|any\s+)?(otp|pin|upi\s*pin|password|cvv)\b", re.IGNORECASE),
-    re.compile(r"\bbank(s)?\s+(never|will\s+never|does\s+not|doesn't)\s+(ask|call|request|demand)\b", re.IGNORECASE),
-    re.compile(r"\b(scam\s+alert|fraud\s+awareness|cyber\s*safety|stay\s+safe|how\s+to\s+spot|how\s+scammers|warning\s+signs|beware\s+of|protect\s+yourself|report\s+(at|to)\s+1930|cybercrime\.gov\.in)\b", re.IGNORECASE),
-    re.compile(r"\b(educational|awareness\s+tip|safety\s+tip|example\s+of\s+a\s+scam)\b", re.IGNORECASE),
+    re.compile(
+        r"\b(never|do\s+not|don't|no\s+need\s+to|avoid)\s+(share|disclose|reveal|give|send|enter|telling)\s+(your\s+|this\s+|an\s+|any\s+)?(otp|pin|upi\s*pin|password|cvv)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\bbank(s)?\s+(never|will\s+never|does\s+not|doesn't)\s+(ask|call|request|demand)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(scam\s+alert|fraud\s+awareness|cyber\s*safety|stay\s+safe|how\s+to\s+spot|how\s+scammers|warning\s+signs|beware\s+of|protect\s+yourself|report\s+(at|to)\s+1930|cybercrime\.gov\.in)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(educational|awareness\s+tip|safety\s+tip|example\s+of\s+a\s+scam)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(if\s+not\s+done\s+by\s+you|valid\s+for\s+\d+\s*(min|mins|minutes))\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(otp|pin)\b[^.!?\n]{0,30}\b(kisi\s*ko|kabhi)\s*(mat|nahi|na)\s*(batao|bataen|bataiye|share|dena)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(r"\b(bank|officer)\s+kabhi\s+otp\s+nahi\s+maangta\b", re.IGNORECASE),
     re.compile(r"(ओटीपी|पिन|पासवर्ड)\s*(किसी\s*को|कभी)\s*(न|मत|नहीं)\s*(बताएं|बतायें|साझा|दें|शेयर)"),
     re.compile(r"(बैंक|अधिकारी)\s*कभी\s*(भी\s*)?(ओटीपी|पिन|पासवर्ड)\s*नहीं\s*(मांगता|पूछता)"),
     re.compile(r"(जागरूकता|सावधान\s*रहें|साइबर\s*हेल्पलाइन\s*1930)"),
     re.compile(r"(ઓટીપી|પિન|પાસવર્ડ)\s*(કોઈને|ક્યારેય)\s*(ન|નહીં)\s*(આપો|જણાવો|શેર\s*કરો)"),
-    re.compile(r"(બેંક)\s*ક્યારેય\s*(ઓટીપી|પિન|પાસવર્ડ)\s*(માગતી\s*નથી|પૂછતી\s*નથી)"),
+    re.compile(r"(બેંક)\s*ક્યારેય\s*(ઓટીપી|પિન|પાસવર્ડ)\s*(માગતી\s*નથી|પૂછતી\s*નથી|માંગતી\s*નથી)"),
     re.compile(r"(જાગૃતિ|સાવધાન\s*રહો|સાયબર\s*હેલ્પલાઇન\s*1930)"),
 ]
 
