@@ -1,3 +1,4 @@
+
 """
 Automated tests for ScamRakshak Step 3: Complete Scanners (Message, Screenshot OCR, URL).
 
@@ -41,6 +42,7 @@ def test_message_scanner_english_hindi_gujarati_hinglish_and_invalid() -> None:
         ("auto", "Aapka bank khata aaj band ho jayega. Turant KYC update karo aur OTP batao.", "high"),
         ("en", "Hey, let us meet at 4 pm near the library for study group.", "low"),
     ]
+
     for lang, text, expected_level in cases:
         res = client.post(
             "/api/v1/scan/message",
@@ -132,7 +134,11 @@ def test_image_scanner_reports_ocr_unavailable_without_fake_results(monkeypatch)
 
 def test_image_scanner_reports_missing_language_data(monkeypatch) -> None:
     monkeypatch.setattr(tesseract_ocr, "_resolve_tesseract_cmd", lambda: "/usr/bin/tesseract")
-    monkeypatch.setattr(tesseract_ocr.pytesseract, "get_languages", lambda config="": ["eng"])
+    monkeypatch.setattr(
+        tesseract_ocr.pytesseract,
+        "get_languages",
+        lambda config="": ["eng"],
+    )
 
     res = client.post(
         "/api/v1/scan/image",
@@ -155,7 +161,7 @@ def test_image_scanner_ocr_to_detection_integration_and_temp_cleanup(monkeypatch
     monkeypatch.setattr(
         tesseract_ocr.pytesseract,
         "image_to_string",
-        lambda img, lang="eng", timeout=15: (
+        lambda img, lang="eng", config="", timeout=15: (
             "Dear customer, your SBI account will be blocked today. "
             "Update KYC at sbi-kyc-update.in/verify and share the OTP."
         ),
@@ -186,11 +192,15 @@ def test_image_scanner_ocr_to_detection_integration_and_temp_cleanup(monkeypatch
 
 def test_image_scanner_handles_empty_ocr_honestly_without_inventing_score(monkeypatch) -> None:
     monkeypatch.setattr(tesseract_ocr, "_resolve_tesseract_cmd", lambda: "/usr/bin/tesseract")
-    monkeypatch.setattr(tesseract_ocr.pytesseract, "get_languages", lambda config="": ["eng"])
+    monkeypatch.setattr(
+        tesseract_ocr.pytesseract,
+        "get_languages",
+        lambda config="": ["eng"],
+    )
     monkeypatch.setattr(
         tesseract_ocr.pytesseract,
         "image_to_string",
-        lambda img, lang="eng", timeout=15: "   \n  ",
+        lambda img, lang="eng", config="", timeout=15: "   \n  ",
     )
 
     res = client.post(
@@ -205,7 +215,6 @@ def test_image_scanner_handles_empty_ocr_honestly_without_inventing_score(monkey
     assert body["extracted_text"] == ""
     assert body["risk_score"] is None
     assert body["risk_level"] is None
-
 
 
 def test_tesseract_cmd_resolves_standard_paths_without_path_env(monkeypatch) -> None:
@@ -224,7 +233,6 @@ def test_tesseract_cmd_resolves_standard_paths_without_path_env(monkeypatch) -> 
     )
 
     assert tesseract_ocr._resolve_tesseract_cmd() == expected
-
 
 
 def test_real_tesseract_ocr_end_to_end_when_installed() -> None:
@@ -344,7 +352,6 @@ def test_bundled_vercel_static_tesseract_resolves_and_runs_without_system_binary
     assert "OTP" in body["extracted_text"]
     assert body["risk_level"] == "high"
     assert body["risk_score"] >= 70
-
 
 
 # ---------------------------------------------------------------------------
